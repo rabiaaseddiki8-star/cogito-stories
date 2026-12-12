@@ -1,0 +1,2917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Sleeping Beauty – Interactive English Story and Vocabulary Quest</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka (English) and Cairo (Arabic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-en: 'Fredoka', system-ui, -apple-system, sans-serif;
+      --font-ar: 'Cairo', sans-serif;
+      --bg-top: #3b2667;
+      --bg-mid: #1d1440;
+      --bg-bot: #120c2b;
+      --card-border: #f6d38b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: var(--font-en);
+      background: radial-gradient(circle at top center, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+      color: #431407;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-ar { font-family: var(--font-ar); direction: rtl; }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .storybook-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #fff7ed 100%);
+      border: 4px solid var(--card-border);
+      box-shadow: 0 18px 40px rgba(18, 12, 43, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+      border-radius: 26px;
+      transform-origin: center center;
+      position: relative;
+    }
+
+    .game-btn {
+      position: relative;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+      cursor: pointer;
+    }
+    .game-btn:active { transform: translateY(3px) scale(0.98); }
+
+    .btn-gold, .btn-rose, .btn-emerald, .btn-sky, .btn-purple {
+      background: var(--btn-bg);
+      color: var(--btn-color, #ffffff);
+      border: 3px solid var(--btn-border);
+      box-shadow: 0 5px 0 var(--btn-shadow), 0 8px 16px var(--btn-glow);
+    }
+    .btn-gold:hover, .btn-rose:hover, .btn-emerald:hover, .btn-sky:hover, .btn-purple:hover { filter: brightness(1.06); }
+    .btn-gold:active, .btn-rose:active, .btn-emerald:active, .btn-sky:active, .btn-purple:active { box-shadow: 0 2px 0 var(--btn-shadow); }
+
+    .btn-gold    { --btn-bg: linear-gradient(180deg, #ffd859 0%, #f59e0b 100%); --btn-color: #451a03; --btn-border: #fef08a; --btn-shadow: #b45309; --btn-glow: rgba(245, 158, 11, 0.35); }
+    .btn-rose    { --btn-bg: linear-gradient(180deg, #fb7185 0%, #e11d48 100%); --btn-border: #fecdd3; --btn-shadow: #9f1239; --btn-glow: rgba(225, 29, 72, 0.35); }
+    .btn-emerald { --btn-bg: linear-gradient(180deg, #34d399 0%, #059669 100%); --btn-border: #a7f3d0; --btn-shadow: #065f46; --btn-glow: rgba(5, 150, 105, 0.3); }
+    .btn-sky     { --btn-bg: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%); --btn-border: #bfdbfe; --btn-shadow: #1e40af; --btn-glow: rgba(37, 99, 235, 0.3); }
+    .btn-purple  { --btn-bg: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%); --btn-border: #ddd6fe; --btn-shadow: #5b21b6; --btn-glow: rgba(124, 58, 237, 0.3); }
+
+    .choice-card {
+      background: #ffffff;
+      border: 3px solid #fed7aa;
+      box-shadow: 0 5px 0 #fdba74, 0 6px 14px rgba(67, 20, 7, 0.08);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+      cursor: pointer;
+    }
+    .choice-card:hover { transform: translateY(-3px); border-color: #f59e0b; box-shadow: 0 8px 0 #fbbf24, 0 12px 20px rgba(217, 119, 6, 0.16); }
+    .choice-card:active { transform: translateY(2px) scale(0.98); box-shadow: 0 2px 0 #fbbf24; }
+    .choice-card.is-correct { background: #ecfdf5 !important; border-color: #10b981 !important; box-shadow: 0 5px 0 #059669, 0 0 20px rgba(16, 185, 129, 0.35) !important; animation: popSuccess 0.45s ease; }
+    .choice-card.is-wrong   { background: #fff1f2 !important; border-color: #fb7185 !important; box-shadow: 0 5px 0 #e11d48 !important; animation: gentleShake 0.45s ease; }
+    .choice-card.is-hint    { border-color: #f59e0b !important; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35), 0 5px 0 #d97706 !important; }
+
+    .magic-blank {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 96px; padding: 2px 14px; margin: 0 5px; border-radius: 14px;
+      border: 3px dashed #7c3aed; background: #f5f3ff; color: #5b21b6;
+      font-weight: 700; transition: all 0.25s ease; vertical-align: middle;
+    }
+    .magic-blank.filled { border-style: solid; border-color: #10b981; background: #d1fae5; color: #065f46; transform: scale(1.05); box-shadow: 0 0 16px rgba(16, 185, 129, 0.35); }
+    .magic-blank.drag-over { background: #ede9fe; border-color: #f59e0b; transform: scale(1.07); }
+
+    .synonym-pill, .synonym-slot {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 4px 16px; border-radius: 16px; font-weight: 700; font-size: 1.2rem;
+    }
+    .synonym-pill { background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%); border: 3px solid #f59e0b; color: #78350f; box-shadow: 0 4px 0 #d97706; }
+    .synonym-slot { min-width: 108px; border: 3px dashed #06b6d4; background: #ecfeff; color: #0e7490; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .synonym-slot.solved { border-style: solid; border-color: #10b981; background: #d1fae5; color: #065f46; transform: scale(1.06); box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+
+    .mem-card { perspective: 900px; cursor: pointer; }
+    .mem-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .mem-card.flipped .mem-card-inner, .mem-card.matched .mem-card-inner { transform: rotateY(180deg); }
+    .mem-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; }
+    .mem-back { background: linear-gradient(135deg, #7c3aed 0%, #c026d3 100%); border: 3px solid #f5d0fe; box-shadow: 0 5px 0 #5b21b6, 0 6px 14px rgba(91, 33, 182, 0.28); color: #ffffff; }
+    .mem-front { transform: rotateY(180deg); background: #ffffff; border: 3px solid #fed7aa; box-shadow: 0 5px 0 #fdba74; }
+    .mem-card.matched .mem-front { background: #ecfdf5; border-color: #10b981; box-shadow: 0 5px 0 #059669, 0 0 16px rgba(16, 185, 129, 0.3); }
+
+    .letter-slot, .letter-tile {
+      height: 48px; border-radius: 14px; font-size: 1.35rem; font-weight: 700;
+      text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .letter-slot { width: 44px; border: 3px dashed #a78bfa; background: #f5f3ff; color: #5b21b6; transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+    .letter-slot.filled, .letter-slot.solved { border-style: solid; }
+    .letter-slot.filled { border-color: #7c3aed; background: #ede9fe; box-shadow: 0 4px 0 #5b21b6; }
+    .letter-slot.solved { border-color: #10b981; background: #d1fae5; color: #065f46; box-shadow: 0 4px 0 #059669; animation: popSuccess 0.45s ease; }
+    .letter-tile { width: 46px; background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%); border: 3px solid #fef3c7; box-shadow: 0 4px 0 #b45309; color: #451a03; transition: transform 0.14s ease, opacity 0.2s ease; }
+    .letter-tile:active { transform: translateY(3px) scale(0.95); box-shadow: 0 2px 0 #b45309; }
+    .letter-tile.used { opacity: 0.25; transform: scale(0.86); pointer-events: none; box-shadow: none; }
+
+    @keyframes floatSlow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes popSuccess { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.06); } }
+    @keyframes gentleShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+    @keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55); } 70% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
+    @keyframes micPulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); } 70% { transform: scale(1.06); box-shadow: 0 0 0 16px rgba(225, 29, 72, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); } }
+    @keyframes fadeInSoft { from { opacity: 0; } to { opacity: 1; } }
+
+    .animate-float { animation: floatSlow 3.4s ease-in-out infinite; }
+    .animate-speaking { animation: pulseRing 1.2s infinite; }
+    .animate-mic { animation: micPulse 1.1s infinite; }
+    .animate-enter { animation: fadeInSoft 0.24s ease-out forwards; }
+
+    .fly-word-clone { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 16px; border-radius: 14px; background: #d1fae5; border: 3px solid #10b981; color: #065f46; font-weight: 700; font-size: 1.15rem; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35); transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease; }
+
+    .cert-outer { background: linear-gradient(135deg, #fffdf5 0%, #fef9e7 50%, #fff7ed 100%); border: 6px double #d97706; box-shadow: 0 14px 32px rgba(67, 20, 7, 0.16), inset 0 0 0 5px #fef3c7; border-radius: 24px; position: relative; overflow: hidden; }
+    .cert-inner { border: 2px solid #f59e0b; border-radius: 16px; position: relative; }
+    .cert-seal { background: radial-gradient(circle at 30% 30%, #fde047 0%, #f59e0b 65%, #b45309 100%); border: 3px dashed #fef9c3; box-shadow: 0 5px 12px rgba(180, 83, 9, 0.3); }
+
+    @page { size: landscape; margin: 10mm; }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { height: auto !important; max-height: none !important; overflow: visible !important; background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      header, #fxCanvas, #modalOverlay, .no-print { display: none !important; }
+      main#gameRoot { max-width: 100% !important; height: auto !important; padding: 0 !important; margin: 0 !important; display: block !important; overflow: visible !important; }
+      #gameCard { transform: none !important; background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; max-width: 100% !important; }
+      #printableCertificate { width: 100% !important; max-width: 100% !important; margin: 0 auto !important; box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; }
+      #printableCertificate .ar-helper { display: block !important; }
+    }
+  </style>
+</head>
+<body class="relative flex flex-col h-[100dvh] overflow-hidden">
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <!-- الشريط العلوي للتحكم والنجوم -->
+  <header class="relative z-20 w-full max-w-5xl mx-auto px-2.5 sm:px-4 pt-2 pb-1 shrink-0">
+    <div class="flex items-center justify-between gap-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-2.5 py-1.5 shadow-lg">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btnMapNav" type="button" onclick="goToMap()" class="hidden game-btn bg-white/15 hover:bg-white/25 text-white border border-white/30 rounded-xl px-2.5 py-1 text-xs sm:text-sm font-semibold flex items-center gap-1 shrink-0" aria-label="Story Map">
+          <span>🗺️</span><span class="hidden sm:inline">Map</span>
+        </button>
+        <div class="flex items-center gap-1.5 text-white min-w-0">
+          <span id="hudStoryEmoji" class="text-xl leading-none shrink-0">👑</span>
+          <div class="leading-tight truncate">
+            <div id="hudStoryTitle" class="font-bold text-xs sm:text-sm tracking-wide text-amber-200 truncate">The Sleeping Beauty</div>
+            <div id="hudStorySubAr" class="text-[10px] text-purple-200 font-ar ar-helper truncate">الجميلة النائمة • مغامرة الإنجليزية</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1 bg-amber-400/20 border border-amber-300/50 rounded-xl px-2.5 py-1 text-amber-200 font-bold text-xs sm:text-sm">
+          <span>⭐</span><span id="hudStarsCount">0</span><span class="text-amber-200/70 text-[11px]">/ <span id="hudMaxStars">0</span></span>
+        </div>
+        <button id="btnStoryPeek" type="button" onclick="openStoryPeekModal()" title="ملخص القصة المصوّر / Story Peek" aria-label="ملخص القصة المصوّر" class="game-btn bg-white/15 hover:bg-white/25 border border-white/30 text-white rounded-xl px-2 py-1 text-xs sm:text-sm font-bold flex items-center gap-1">
+          <span>📖</span><span class="hidden sm:inline font-ar text-[11px]">القصة</span>
+        </button>
+        <button id="btnToggleAr" type="button" onclick="toggleArabicHelper()" title="إظهار أو إخفاء المساعدة العربية" aria-label="إظهار أو إخفاء المساعدة العربية" class="game-btn bg-amber-500/35 hover:bg-amber-500/50 border border-amber-300/40 text-white rounded-xl px-2 py-1 text-xs font-ar font-bold flex items-center gap-1">
+          <span>ع</span><span id="arStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+        </button>
+        <button id="btnToggleSfx" type="button" onclick="toggleSfx()" title="تشغيل أو كتم الصوت" aria-label="Toggle Sound" class="game-btn bg-white/15 hover:bg-white/25 border border-white/30 text-white rounded-xl px-2 py-1 text-sm">
+          <span id="sfxIcon">🔊</span>
+        </button>
+        <button id="btnFullscreen" type="button" onclick="toggleFullscreen()" title="ملء الشاشة / Fullscreen" aria-label="Toggle Fullscreen" class="game-btn bg-white/15 hover:bg-white/25 border border-white/30 text-white rounded-xl px-2 py-1 text-sm">
+          <span id="fsIcon">⛶</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="gameRoot" class="relative z-10 flex-1 min-h-0 w-full max-w-5xl mx-auto px-2.5 sm:px-4 py-1.5 flex items-center justify-center overflow-hidden"></main>
+  <div id="modalOverlay" role="dialog" aria-modal="true" aria-label="نافذة الحوار" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div id="modalBox" class="storybook-card w-full max-w-md p-5 text-center animate-enter"></div>
+  </div>
+
+  <!-- =========================================================================
+       إعدادات قصة «الجميلة النائمة» (STORY_CONFIG)
+       مصممة تربوياً لتعزيز الاستماع، المفردات، المرادفات، الفهم القرائي والقيم
+       ========================================================================= -->
+  <script>
+    const STORY_CONFIG = {
+      meta: {
+        titleEn: "The Sleeping Beauty",
+        titleAr: "الجميلة النائمة",
+        subtitleEn: "Listen • Match • Believe in Kindness and Hope!",
+        welcomeAr: "أهلاً بك يا بطل في القصر الملكي المسحور! بعد استماعك لقصة «الجميلة النائمة» بالإنجليزية، استمتع بألعاب المفردات والمرادفات وبالمراحل السبع لتفهم القصة وتتقن عباراتها!",
+        coverImage: "cover",
+        emoji: "👑",
+        theme: "royal",
+        victoryBadgeEn: "ROYAL STORY MASTER!",
+        victoryMessageAr: "مبارك لك يا بطل! لقد أتقنت مفردات وأحداث قصة «الجميلة النائمة» باللغة الإنجليزية!",
+        publisherName: "Cogito Editions",
+        publisherLogoSrc: "images/logo.png"
+      },
+      images: {
+        cover:    { src: "images/cover.jpg",    emoji: "👑", bg: "from-purple-100 to-pink-200",   label: "The Sleeping Beauty" },
+        princess: { src: "images/princess.jpg", emoji: "👸🏻", bg: "from-pink-100 to-rose-200",     label: "The Little Princess" },
+        king:     { src: "images/king.jpg",     emoji: "🤴🏻", bg: "from-amber-100 to-yellow-200",  label: "The King" },
+        fairy:    { src: "images/fairy.jpg",    emoji: "🧚‍♀️", bg: "from-sky-100 to-indigo-200",    label: "The Good Fairy" },
+        witch:    { src: "images/witch.jpg",    emoji: "🧙‍♀️", bg: "from-purple-200 to-slate-300",  label: "The Evil Witch" },
+        prince:   { src: "images/prince.jpg",   emoji: "🤴🏽", bg: "from-blue-100 to-amber-200",    label: "The Kind Prince" },
+        party:    { src: "images/party.jpg",    emoji: "🎉", bg: "from-yellow-100 to-pink-200",   label: "Big Party" },
+        tower:    { src: "images/tower.jpg",    emoji: "🏰", bg: "from-indigo-100 to-purple-200", label: "Tall Tower" },
+        spindle:  { src: "images/spindle.jpg",  emoji: "🪡", bg: "from-rose-100 to-orange-200",   label: "Spindle and Needle" },
+        sleep:    { src: "images/sleep.jpg",    emoji: "😴", bg: "from-sky-100 to-purple-200",    label: "Deep Sleep" },
+        wand:     { src: "images/wand.jpg",     emoji: "🪄", bg: "from-violet-100 to-amber-200",  label: "Magic Wand" },
+        forest:   { src: "images/forest.jpg",   emoji: "🌲", bg: "from-emerald-100 to-teal-200",  label: "Quiet Forest" },
+        farmer:   { src: "images/farmer.jpg",   emoji: "👨‍🌾", bg: "from-lime-100 to-amber-200",    label: "The Farmer" },
+        palace:   { src: "images/palace.jpg",   emoji: "🏯", bg: "from-amber-100 to-purple-200",  label: "The Royal Palace" },
+        wedding:  { src: "images/wedding.jpg",  emoji: "💍", bg: "from-rose-100 to-yellow-200",   label: "Royal Wedding" },
+        heart:    { src: "images/heart.jpg",    emoji: "💖", bg: "from-pink-100 to-amber-100",    label: "Kindness and Hope" }
+      },
+      /* 6 مفردات أساسية من القصة بأطوال مناسبة تماماً لمرحلة التهجئة والإملاء (5–6 حروف) */
+      vocabulary: [
+        { id: "fairy",  word: "fairy",  phrase: "a good fairy",     meaningAr: "جنية طيبة",    image: "fairy" },
+        { id: "witch",  word: "witch",  phrase: "an evil witch",    meaningAr: "ساحرة شريرة",  image: "witch" },
+        { id: "tower",  word: "tower",  phrase: "a tall tower",     meaningAr: "برج طويل",     image: "tower" },
+        { id: "palace", word: "palace", phrase: "inside the palace",meaningAr: "القصر الملكي", image: "palace" },
+        { id: "forest", word: "forest", phrase: "the quiet forest", meaningAr: "غابة هادئة",   image: "forest" },
+        { id: "prince", word: "prince", phrase: "a kind prince",    meaningAr: "أمير لطيف",    image: "prince" }
+      ],
+      /* الشخصيات الثلاث لمرحلة «من القائل؟» بأدوار صوتية مميزة */
+      characters: [
+        { id: "king",   nameEn: "The King",       nameAr: "الملك",         image: "king",   voiceRole: "father" },
+        { id: "fairy",  nameEn: "The Good Fairy", nameAr: "الجنية الطيبة", image: "fairy",  voiceRole: "beauty" },
+        { id: "prince", nameEn: "The Prince",     nameAr: "الأمير الطيب",  image: "prince", voiceRole: "narrator" }
+      ],
+      stages: {
+        /* المرحلة 2: المرادفات المستخرجة مباشرة من جمل القصة */
+        synonyms: [
+          {
+            word: "evil", synonym: "bad", meaningAr: "شريرة / سيئة",
+            sentenceAr: "فجأة، دخلت ساحرة شريرة إلى الحفل وكانت غاضبة جداً.",
+            sentenceBefore: "Suddenly, an", sentenceAfter: "witch came in.",
+            image: "witch", options: ["bad", "kind", "happy"],
+            optionMeanings: { bad: "سيئة / شريرة", kind: "لطيفة / طيبة", happy: "سعيدة" },
+            hintAr: "في القصة وُصفت الساحرة بـ (evil witch) و(bad witch) — ما مرادف كلمة evil؟"
+          },
+          {
+            word: "afraid", synonym: "scared", meaningAr: "خائف / خائفين",
+            sentenceAr: "قالت الجنية السابعة للجميع: لا تخافوا! يمكنني تغيير التعويذة.",
+            sentenceBefore: "The seventh fairy told everyone, 'Do not be", sentenceAfter: "!'",
+            image: "fairy", options: ["scared", "tall", "normal"],
+            optionMeanings: { scared: "خائف", tall: "طويل", normal: "طبيعي" },
+            hintAr: "اختر الكلمة التي تعني (خائف) مثل كلمة afraid!"
+          },
+          {
+            word: "tall", synonym: "high", meaningAr: "طويل / عالٍ",
+            sentenceAr: "عندما أصبحت الأميرة في السادسة عشرة، ذهبت إلى برج طويل.",
+            sentenceBefore: "When the princess was sixteen, she went to a", sentenceAfter: "tower.",
+            image: "tower", options: ["high", "small", "sad"],
+            optionMeanings: { high: "عالٍ / مرتفع", small: "صغير", sad: "حزين" },
+            hintAr: "ما الكلمة التي تعني (عالٍ ومرتفع) مثل كلمة tall؟"
+          },
+          {
+            word: "quiet", synonym: "silent", meaningAr: "هادئة / صامتة",
+            sentenceAr: "مشى الأمير عبر الغابة الهادئة حتى وجد القصر.",
+            sentenceBefore: "The prince walked through the", sentenceAfter: "forest.",
+            image: "forest", options: ["silent", "angry", "big"],
+            optionMeanings: { silent: "صامتة / هادئة", angry: "غاضبة", big: "كبيرة" },
+            hintAr: "اختر الكلمة التي تعني (هادئة وصامتة) مثل كلمة quiet!"
+          },
+          {
+            word: "kind", synonym: "good", meaningAr: "لطيف / طيب",
+            sentenceAr: "ثم سيأتي أمير طيب إلى القصر ويوقظها من نومها.",
+            sentenceBefore: "Then, a", sentenceAfter: "prince will come to the palace and wake her up.",
+            image: "prince", options: ["good", "evil", "quiet"],
+            optionMeanings: { good: "طيب / صالح", evil: "شرير", quiet: "هادئ" },
+            hintAr: "ما الكلمة التي تعني (طيب ولطيف) مثل كلمة kind؟"
+          },
+          {
+            word: "overjoyed", synonym: "happy", meaningAr: "سعيد جداً / فرحان",
+            sentenceAr: "كان الأمير سعيداً جداً وشاكراً لأن أمنيته قد تحققت.",
+            sentenceBefore: "The prince was", sentenceAfter: "and thankful that his wish had come true.",
+            image: "wedding", options: ["happy", "shocked", "sleepy"],
+            optionMeanings: { happy: "سعيد", shocked: "مصدوم", sleepy: "نعسان" },
+            hintAr: "اختر الكلمة التي تعني (سعيد جداً وفرحان) مثل كلمة overjoyed!"
+          }
+        ],
+
+        /* المرحلة 3: صائد الكلمات (الفهم السمعي والبصري لأحداث القصة) */
+        wordHunter: [
+          {
+            promptEn: "Who did the king and queen invite to give magic gifts at the big party?",
+            promptAr: "من دعا الملك والملكة إلى الحفل الكبير لتقديم هدايا سحرية للأميرة؟",
+            speakText: "Who did the king and queen invite to give magic gifts at the big party?",
+            praiseEn: "Awesome! They invited seven magic fairies to the big party!",
+            meaningAr: "المعنى: «seven magic fairies» تعني «سبع جنيات سحريات» (magic gifts = هدايا سحرية).",
+            hintAr: "دعا الملك والملكة سبع جنيات طيبات، ولم يدعُ الساحرة الشريرة!",
+            options: [
+              { label: "Seven magic fairies", meaningAr: "سبع جنيات سحريات", wrongReasonAr: "", image: "fairy", correct: true },
+              { label: "An evil witch",       meaningAr: "ساحرة شريرة",      wrongReasonAr: "الساحرة الشريرة لم تكن مدعوة إلى الحفل، ولهذا كانت غاضبة جداً!", image: "witch", correct: false },
+              { label: "A friendly farmer",   meaningAr: "مزارع لطيف",       wrongReasonAr: "المزارع ظهر بعد مئة عام عند الغابة الكبيرة، ولم يكن في حفل ولادة الأميرة!", image: "farmer", correct: false }
+            ]
+          },
+          {
+            promptEn: "What did the princess touch in the tall tower when she pricked her finger?",
+            promptAr: "ماذا لمست الأميرة في البرج الطويل عندما وخزت إصبعها؟",
+            speakText: "What did the princess touch in the tall tower when she pricked her finger?",
+            praiseEn: "Great job! When the princess touched the spindle, she pricked her finger and fell asleep.",
+            meaningAr: "المعنى: «the spindle» تعني «المغزل» (pricked her finger = وخزت إصبعها).",
+            hintAr: "كانت المرأة العجوز تغزل به في البرج الطويل!",
+            options: [
+              { label: "A magic wand",   meaningAr: "عصا سحرية",   wrongReasonAr: "العصا السحرية كانت بيد الجنية الطيبة وليس في البرج!", image: "wand",    correct: false },
+              { label: "The spindle",    meaningAr: "المغزل",      wrongReasonAr: "", image: "spindle", correct: true },
+              { label: "A big dinner",   meaningAr: "عشاء كبير",   wrongReasonAr: "العشاء الكبير أعدّه الطهاة في النهاية لحفل الزفاف!", image: "party",   correct: false }
+            ]
+          },
+          {
+            promptEn: "What did the good fairy wave to put everyone in the kingdom to sleep too?",
+            promptAr: "بماذا لوّحت الجنية الطيبة لينام جميع من في المملكة أيضاً مع الأميرة؟",
+            speakText: "What did the good fairy wave to put everyone in the kingdom to sleep too?",
+            praiseEn: "Wonderful! She waved her magic wand, and everyone in the kingdom fell into a deep sleep.",
+            meaningAr: "المعنى: «her magic wand» تعني «عصاها السحرية» (waved = لوّحت، deep sleep = نوم عميق).",
+            hintAr: "أداة سحرية تستخدمها الجنية الطيبة لتحقيق السحر الطيب!",
+            options: [
+              { label: "A tall tower",   meaningAr: "برج طويل",    wrongReasonAr: "البرج الطويل هو المكان الذي نامت فيه الأميرة، ولا يمكن التلويح به!", image: "tower",   correct: false },
+              { label: "Her magic wand", meaningAr: "عصاها السحرية", wrongReasonAr: "", image: "wand",  correct: true },
+              { label: "The spindle",    meaningAr: "المغزل",      wrongReasonAr: "المغزل كان مع الساحرة الشريرة، أما الجنية فلوّحت بعصاها السحرية!", image: "spindle", correct: false }
+            ]
+          },
+          {
+            promptEn: "Who told the kind prince the story of the sleeping princess near the forest?",
+            promptAr: "من الذي أخبر الأمير الطيب قصة الأميرة النائمة قرب الغابة الكبيرة؟",
+            speakText: "Who told the kind prince the story of the sleeping princess near the forest?",
+            praiseEn: "Super! A farmer told the prince the story, and the prince went to find her!",
+            meaningAr: "المعنى: «a farmer» تعني «مزارع» (big forest = غابة كبيرة، find her = يجدها).",
+            hintAr: "سأله الأمير: «ماذا يوجد في الداخل؟» فأخبره قصة الأميرة النائمة!",
+            options: [
+              { label: "A farmer",      meaningAr: "مزارع",        wrongReasonAr: "", image: "farmer", correct: true },
+              { label: "The evil witch",meaningAr: "الساحرة الشريرة", wrongReasonAr: "الساحرة الشريرة هي سبب النوم الطويل، ولم تساعد الأمير أبداً!", image: "witch", correct: false },
+              { label: "The royal king",meaningAr: "الملك",        wrongReasonAr: "الملك كان نائماً داخل القصر مع الجميع لمدة مئة عام!", image: "king",   correct: false }
+            ]
+          }
+        ],
+
+        /* المرحلة 4: صح أم خطأ؟ (فهم تفاصيل القصة بدقة) */
+        trueFalse: [
+          {
+            statement: "The evil witch was very angry because she was not invited to the baby princess's party.",
+            meaningAr: "المعنى: كانت الساحرة الشريرة غاضبة جداً لأنها لم تُدعَ إلى حفل الأميرة الصغيرة (not invited = لم تُدعَ).",
+            image: "witch", answer: true,
+            praiseEn: "Yes! True! The evil witch was angry because she was not invited.",
+            wrongExplainAr: "الجملة صحيحة (True)! في الصفحة الثالثة من القصة غضبت الساحرة الشريرة لأنها لم تُدعَ إلى الحفل.",
+            hintAr: "تذكّر سبب غضب الساحرة الشريرة عندما دخلت الحفل!"
+          },
+          {
+            statement: "The seventh fairy broke the witch's spell completely so the princess never fell asleep.",
+            meaningAr: "المعنى: أبطلت الجنية السابعة تعويذة الساحرة تماماً فلم تنم الأميرة أبداً.",
+            image: "fairy", answer: false,
+            praiseEn: "Smart! False! She could not break the spell, so she changed it to a hundred-year sleep.",
+            wrongExplainAr: "الجملة خاطئة (False)! قالت الجنية السابعة: «لا أستطيع كسر التعويذة، لكن يمكنني تغييرها لتنام مئة عام بدلاً من أن تموت».",
+            hintAr: "هل كسرت الجنية السابعة التعويذة تماماً أم غيّرتها إلى نومٍ لمئة عام؟"
+          },
+          {
+            statement: "The good fairy put everyone in the kingdom to sleep so the princess would not wake up all alone.",
+            meaningAr: "المعنى: أنامت الجنية الطيبة كل من في المملكة حتى لا تستيقظ الأميرة وحدها تماماً (all alone = وحدها تماماً).",
+            image: "wand", answer: true,
+            praiseEn: "Correct! True! The king asked for help, and the good fairy put everyone to sleep too.",
+            wrongExplainAr: "الجملة صحيحة (True)! طلب الملك المساعدة خوفاً أن تستيقظ ابنته وحيدة، فلوّحت الجنية بعصاها وأنامت المملكة كلها.",
+            hintAr: "لماذا طلب الملك المساعدة من الجنية الطيبة بعد أن نامت الأميرة؟"
+          },
+          {
+            statement: "The prince easily opened the palace doors by himself without any help.",
+            meaningAr: "المعنى: فتح الأمير أبواب القصر بسهولة بنفسه دون أي مساعدة.",
+            image: "forest", answer: false,
+            praiseEn: "Excellent! False! He could not open the doors, so the good fairy made a small path for him.",
+            wrongExplainAr: "الجملة خاطئة (False)! لم يستطع الأمير فتح أبواب القصر، لكن الجنية الطيبة المختبئة بين الأشجار صنعت له ممراً صغيراً ليدخل.",
+            hintAr: "هل تمكّن الأمير من فتح الأبواب وحده أم ساعدته الجنية الطيبة؟"
+          },
+          {
+            statement: "When the kind prince prayed for the princess to wake up, the bad magic stopped and everyone woke up.",
+            meaningAr: "المعنى: عندما دعا الأمير الطيب للأميرة أن تستيقظ، توقف السحر السيئ واستيقظ الجميع (prayed = دعا).",
+            image: "wedding", answer: true,
+            praiseEn: "Hooray! True! He prayed for her to wake up, the bad magic stopped, and everyone was happy!",
+            wrongExplainAr: "الجملة صحيحة (True)! عندما وجد الأمير الأميرة ودعا الله أن تستيقظ، زال السحر السيئ فجأة واستيقظ الجميع!",
+            hintAr: "ماذا حدث فجأة عندما وجد الأمير الأميرة ودعا لها بالاستيقاظ؟"
+          }
+        ],
+
+        /* المرحلة 5: الجمل السحرية (ملء الفراغ بالمفردة المناسبة من القصة) */
+        fillBlank: [
+          {
+            before: "When the princess touched the spindle, she pricked her",
+            after: "and fell into a deep sleep.",
+            answer: "finger",
+            meaningAr: "معنى الجملة: عندما لمست الأميرة المغزل، وخزت إصبعها وغطّت في نوم عميق (finger = إصبع).",
+            image: "spindle",
+            options: ["finger", "forest", "dinner"],
+            optionMeanings: { finger: "إصبع", forest: "غابة", dinner: "عشاء" },
+            speakBlank: "When the princess touched the spindle, she pricked her... blank... and fell into a deep sleep.",
+            speakFull: "When the princess touched the spindle, she pricked her finger and fell into a deep sleep.",
+            hintAr: "أي جزء من اليد وخزته الأميرة بالإبرة؟ (إصبع = finger)"
+          },
+          {
+            before: "The little princess will not die. Instead, she will sleep for a",
+            after: "years.",
+            answer: "hundred",
+            meaningAr: "معنى الجملة: الأميرة الصغيرة لن تموت، بل ستنام لمئة عام (a hundred years = مئة عام).",
+            image: "sleep",
+            options: ["hundred", "seven", "sixteen"],
+            optionMeanings: { hundred: "مئة (100)", seven: "سبعة (7)", sixteen: "ستة عشر (16)" },
+            speakBlank: "The little princess will not die. Instead, she will sleep for a... blank... years.",
+            speakFull: "The little princess will not die. Instead, she will sleep for a hundred years.",
+            hintAr: "كم سنة نامت الأميرة والمملكة كلها؟ (مئة = hundred)"
+          },
+          {
+            before: "The good fairy was hiding in the trees and made a small",
+            after: "so the prince could go inside.",
+            answer: "path",
+            meaningAr: "معنى الجملة: كانت الجنية الطيبة تختبئ بين الأشجار وصنعت ممراً صغيراً ليتمكن الأمير من الدخول (path = ممر / طريق صغير).",
+            image: "forest",
+            options: ["path", "tower", "party"],
+            optionMeanings: { path: "ممر / طريق صغير", tower: "برج", party: "حفلة" },
+            speakBlank: "The good fairy was hiding in the trees and made a small... blank... so the prince could go inside.",
+            speakFull: "The good fairy was hiding in the trees and made a small path so the prince could go inside.",
+            hintAr: "ماذا صنعت الجنية الطيبة بين الأشجار ليدخل الأمير إلى القصر؟ (ممر = path)"
+          },
+          {
+            before: "The cooks made a big dinner for a",
+            after: ", and everyone was very happy.",
+            answer: "wedding",
+            meaningAr: "معنى الجملة: أعدّ الطهاة عشاءً كبيراً لحفل الزفاف، وكان الجميع سعداء جداً (wedding = حفل زفاف).",
+            image: "wedding",
+            options: ["wedding", "spindle", "witch"],
+            optionMeanings: { wedding: "حفل زفاف", spindle: "مغزل", witch: "ساحرة" },
+            speakBlank: "The cooks made a big dinner for a... blank... and everyone was very happy.",
+            speakFull: "The cooks made a big dinner for a wedding, and everyone was very happy.",
+            hintAr: "لأي مناسبة سعيدة أعدّ الطهاة العشاء الكبير في نهاية القصة؟ (زفاف = wedding)"
+          }
+        ],
+
+        /* المرحلة 6: ترتيب أحداث القصة زمنياً */
+        sequencing: [
+          {
+            order: 1,
+            text: "An evil witch cast a bad spell on the baby princess, and the good fairy changed it to a hundred-year sleep.",
+            meaningAr: "1) ألقت الساحرة الشريرة تعويذة سيئة على الأميرة، فغيّرتها الجنية الطيبة إلى نوم لمئة عام.",
+            image: "witch"
+          },
+          {
+            order: 2,
+            text: "At sixteen, the princess pricked her finger on a spindle, and the whole kingdom fell into a deep sleep.",
+            meaningAr: "2) في السادسة عشرة، وخزت الأميرة إصبعها بالمغزل، فنامت المملكة كلها نوماً عميقاً.",
+            image: "spindle"
+          },
+          {
+            order: 3,
+            text: "A hundred years later, a kind prince heard the story from a farmer and walked through the forest to the palace.",
+            meaningAr: "3) بعد مئة عام، سمع أمير طيب القصة من مزارع ومشى عبر الغابة حتى وصل إلى القصر.",
+            image: "forest"
+          },
+          {
+            order: 4,
+            text: "The prince prayed for the princess, the bad magic stopped, and everyone woke up for a happy wedding.",
+            meaningAr: "4) دعا الأمير للأميرة فتوقف السحر السيئ واستيقظ الجميع واحتفلوا بزفاف سعيد.",
+            image: "wedding"
+          }
+        ],
+
+        /* المرحلة 7: من القائل؟ + الدرس التربوي للقصة */
+        whoSaid: [
+          {
+            quote: '"Please help us! When the princess wakes up, we will not be here. She will be all alone."',
+            meaningAr: "معنى العبارة: «أرجوكِ ساعدينا! عندما تستيقظ الأميرة لن نكون هنا، وستكون وحيدة تماماً» (all alone = وحيدة تماماً).",
+            characterId: "king",
+            praiseEn: "Yes! The loving king asked the good fairy to help so his daughter would not be alone!",
+            wrongExplainAr: "الملك (The King) هو الأب المحب الذي طلب من الجنية الطيبة أن تساعدهم حتى لا تستيقظ ابنته وحيدة!",
+            hintAr: "من الأب الذي خاف أن تستيقظ الأميرة بعد مئة عام وتجد نفسها وحيدة؟"
+          },
+          {
+            quote: '"Do not be afraid! I cannot break the witch\'s spell, but I can change it."',
+            meaningAr: "معنى العبارة: «لا تخافوا! لا أستطيع كسر تعويذة الساحرة، لكنني أستطيع تغييرها» (spell = تعويذة).",
+            characterId: "fairy",
+            praiseEn: "Spot on! The seventh good fairy said these comforting words to everyone!",
+            wrongExplainAr: "الجنية الطيبة (The Good Fairy) هي الجنية السابعة التي طمأنت الجميع وغيّرت التعويذة!",
+            hintAr: "من الشخصية السحرية الطيبة التي طمأنت الجميع في الحفل؟"
+          },
+          {
+            quote: '"I will go and find her!"',
+            meaningAr: "معنى العبارة: «سأذهب وأجدها!» (find her = أجدها).",
+            characterId: "prince",
+            praiseEn: "Awesome! The brave and kind prince said this after hearing the farmer's story!",
+            wrongExplainAr: "الأمير الطيب (The Prince) هو الذي قال ذلك بشجاعة بعد أن سمع القصة من المزارع عند الغابة!",
+            hintAr: "من الشجاع الذي قرر دخول الغابة الكبيرة للبحث عن الأميرة النائمة؟"
+          }
+        ],
+        moral: {
+          promptEn: "What beautiful lesson does The Sleeping Beauty teach us?",
+          promptAr: "ما هو الدرس الجميل الذي نتعلمه من قصة «الجميلة النائمة»؟",
+          speakText: "What beautiful lesson does The Sleeping Beauty teach us?",
+          praiseEn: "You are a Royal Story Master! Kindness, patience, and helping others can overcome evil and bring hope!",
+          meaningAr: "المعنى: «الطيبة والصبر ومساعدة الآخرين تتغلب على الشر وتجلب الأمل والسعادة» (kindness = الطيبة، patience = الصبر، hope = الأمل).",
+          hintAr: "اختر القيمة النبيلة التي جمعت الجنية الطيبة والأمير الطيب في القصة!",
+          options: [
+            {
+              label: "Get angry and hurt others whenever we are not invited to a party.",
+              meaningAr: "أن نغضب ونؤذي الآخرين كلما لم نُدعَ إلى حفلة.",
+              wrongReasonAr: "خطأ! هذا تصرف الساحرة الشريرة، والغضب والأذى لا يجلبان الخير أبداً.",
+              image: "witch", correct: false
+            },
+            {
+              label: "Kindness, patience, and helping others can overcome evil and bring hope.",
+              meaningAr: "الطيبة والصبر ومساعدة الآخرين تتغلب على الشر وتجلب الأمل.",
+              wrongReasonAr: "",
+              image: "heart", correct: true
+            },
+            {
+              label: "Give up quickly when palace doors are closed and never ask for help.",
+              meaningAr: "أن نستسلم بسرعة عندما تكون الأبواب مغلقة ولا نقبل المساعدة.",
+              wrongReasonAr: "خطأ! الأمير لم يستسلم أبداً، وبمساعدة الجنية الطيبة ودعائه تحققت أمنيته!",
+              image: "forest", correct: false
+            }
+          ]
+        }
+      }
+    };
+  </script>
+
+  <!-- =========================================================================
+       محرك اللعبة العام (UNIVERSAL GAME ENGINE)
+       ========================================================================= -->
+  <script>
+    const THEMES = {
+      workshop:  { top: '#7c2d12', mid: '#431407', bot: '#1c100b', border: '#fdba74' },
+      neverland: { top: '#115e59', mid: '#0f2942', bot: '#09152b', border: '#fde047' },
+      royal:     { top: '#3b2667', mid: '#1d1440', bot: '#120c2b', border: '#f6d38b' },
+      forest:    { top: '#14532d', mid: '#0f3d2e', bot: '#07221a', border: '#bef264' },
+      ocean:     { top: '#0c4a6e', mid: '#172554', bot: '#08142c', border: '#7dd3fc' },
+      sunset:    { top: '#7c2d12', mid: '#4c1d4b', bot: '#230d2b', border: '#fdba74' }
+    };
+
+    const $ = id => document.getElementById(id);
+    const escapeHtmlAttr = str => String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const escapeJsStr = str => String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/[\r\n]+/g, ' ');
+    const isTouchDevice = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+    function makeStableKey(prefix, rawText) {
+      const str = String(rawText ?? '').trim().toLowerCase();
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return `${prefix}_${(hash >>> 0).toString(36)}`;
+    }
+
+    function applyTheme() {
+      const m = STORY_CONFIG?.meta || {};
+      const t = THEMES[m.theme] || THEMES.royal;
+      const root = document.documentElement.style;
+      Object.entries({ '--bg-top': t.top, '--bg-mid': t.mid, '--bg-bot': t.bot, '--card-border': t.border }).forEach(([k, v]) => root.setProperty(k, v));
+      document.title = `${m.titleEn || 'Story'} – Interactive Story and Vocabulary Quest`;
+      const hudMap = { hudStoryEmoji: m.emoji || '📖', hudStoryTitle: m.titleEn || '', hudStorySubAr: `${m.titleAr || ''} • مغامرة الإنجليزية` };
+      Object.entries(hudMap).forEach(([id, txt]) => { const el = $(id); if (el) el.textContent = txt; });
+    }
+
+    function renderStoryImage(imageKey, sizeClasses = 'w-24 h-24') {
+      const item = STORY_CONFIG?.images?.[imageKey] || {};
+      const emoji = item.emoji || '✨', bg = item.bg || 'from-amber-100 to-orange-100', hasSrc = Boolean(item.src?.trim());
+      const content = hasSrc
+        ? `<img src="${escapeHtmlAttr(item.src)}" alt="${escapeHtmlAttr(item.label || imageKey)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-4xl sm:text-5xl leading-none select-none',textContent:'${escapeJsStr(emoji)}'}))" class="w-full h-full object-cover" loading="lazy" />`
+        : `<span class="text-4xl sm:text-5xl drop-shadow-sm leading-none select-none">${escapeHtmlAttr(emoji)}</span>`;
+      return `<div class="${sizeClasses} rounded-2xl border-2 ${hasSrc ? 'border-amber-200/80' : 'border-white/80 relative'} bg-gradient-to-br ${bg} shadow-md flex items-center justify-center shrink-0 overflow-hidden">${content}</div>`;
+    }
+
+    /* شعار Cogito KIDS المدمج (SVG) — بديل احتياطي تلقائي عند غياب images/logo.png */
+    function getCogitoKidsLogoSvg(sizeClass = 'h-[68px] sm:h-[80px] w-auto') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 360" class="${sizeClass}" role="img" aria-label="Cogito KIDS Logo">
+        <defs>
+          <radialGradient id="ckSunGrad" cx="50%" cy="46%" r="55%">
+            <stop offset="0%" stop-color="#fffef0"/><stop offset="48%" stop-color="#fff35c"/><stop offset="84%" stop-color="#ffd000"/><stop offset="100%" stop-color="#f59e0b"/>
+          </radialGradient>
+          <linearGradient id="ckTipGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>
+          <linearGradient id="ckWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#ef4444"/><stop offset="38%" stop-color="#b91c1c"/><stop offset="68%" stop-color="#312e81"/><stop offset="100%" stop-color="#9d174d"/></linearGradient>
+        </defs>
+        <path d="M 126 12 L 137 56 L 166 19 L 161 62 L 204 38 L 181 79 L 234 73 L 194 103 L 246 116 L 197 129 L 234 159 L 184 150 L 206 194 L 164 167 L 168 209 L 144 172 L 118 206 L 117 162 C 161 157, 189 124, 182 88 C 175 56, 140 42, 110 53 C 84 63, 72 88, 76 113 L 64 124 L 30 112 L 73 94 L 40 57 L 87 72 L 77 28 L 108 59 Z" fill="url(#ckSunGrad)" stroke="#d97706" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M 79 114 C 74 86, 89 60, 114 52 C 143 43, 174 58, 181 88 C 188 119, 164 153, 121 160" fill="#ffffff" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M 108 86 L 116 95 L 126 93 L 126 105 L 140 105 L 138 119 L 151 117 L 159 128" fill="none" stroke="#f59e0b" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M 108 86 L 116 95 L 126 93 L 126 105 L 140 105 L 138 119 L 151 117 L 159 128" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        <line x1="106" y1="88" x2="48" y2="175" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
+        <line x1="126" y1="105" x2="62" y2="184" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" />
+        <line x1="158" y1="129" x2="73" y2="191" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round" />
+        <circle cx="107" cy="87" r="6" fill="#fde047" stroke="#d97706" stroke-width="2" />
+        <circle cx="158" cy="129" r="6" fill="#fde047" stroke="#d97706" stroke-width="2" />
+        <polygon points="48,175 73,191 18,215" fill="url(#ckTipGrad)" stroke="#c2410c" stroke-width="2" stroke-linejoin="round" />
+        <polygon points="30,203 36,208 18,215" fill="#9a3412" />
+        <path d="M 20 215 C 62 206, 90 212, 84 221 C 79 229, 134 214, 146 218 C 157 222, 134 230, 165 227 C 194 224, 212 225, 198 232 C 187 237, 222 232, 240 232" fill="none" stroke="url(#ckWaveGrad)" stroke-width="3.4" stroke-linecap="round" />
+        <text x="130" y="294" text-anchor="middle" font-family="'Fredoka', 'Comic Sans MS', sans-serif" font-weight="700" font-size="68" letter-spacing="1"><tspan fill="#0095d9">Co</tspan><tspan fill="#312783">gi</tspan><tspan fill="#93278f">to</tspan></text>
+        <text x="130" y="348" text-anchor="middle" font-family="'Fredoka', 'Comic Sans MS', sans-serif" font-weight="700" font-size="54" letter-spacing="3"><tspan fill="#009245">K</tspan><tspan fill="#f58220">I</tspan><tspan fill="#ec008c">D</tspan><tspan fill="#0095d9">S</tspan></text>
+      </svg>`;
+    }
+
+    const STAGES = [
+      { id: 'vocab',    num: 1, type: 'vocab_studio',       titleEn: 'Vocabulary Games', titleAr: 'المرحلة 1: ألعاب المفردات',         skillEn: 'Flashcards • Memory Match • Spelling', icon: '🔤', color: 'from-fuchsia-500 to-pink-600', maxStars: 3 },
+      { id: 'synonyms', num: 2, type: 'synonyms',           titleEn: 'Magic Synonyms',   titleAr: 'المرحلة 2: لعبة المرادفات',          skillEn: 'Same Meaning • Word Twins',            icon: '👯', color: 'from-cyan-500 to-teal-500',    maxStars: STORY_CONFIG.stages?.synonyms?.length || 0 },
+      { id: 'hunter',   num: 3, type: 'word_hunter',        titleEn: 'Word Hunter',      titleAr: 'المرحلة 3: صائد الكلمات',            skillEn: 'Listening and Visual Match',           icon: '🎧', color: 'from-rose-500 to-orange-500',  maxStars: STORY_CONFIG.stages?.wordHunter?.length || 0 },
+      { id: 'tf',       num: 4, type: 'true_false',         titleEn: 'True or False?',   titleAr: 'المرحلة 4: صح أم خطأ؟',              skillEn: 'Story Comprehension',                  icon: '✅', color: 'from-emerald-500 to-teal-600', maxStars: STORY_CONFIG.stages?.trueFalse?.length || 0 },
+      { id: 'blank',    num: 5, type: 'fill_blank',         titleEn: 'Magic Sentences',  titleAr: 'المرحلة 5: الجمل السحرية',           skillEn: 'Vocabulary in Context',                icon: '✨', color: 'from-violet-500 to-purple-600',maxStars: STORY_CONFIG.stages?.fillBlank?.length || 0 },
+      { id: 'seq',      num: 6, type: 'sequencing',         titleEn: 'Story Timeline',   titleAr: 'المرحلة 6: رتب أحداث القصة',         skillEn: 'Narrative Sequencing',                 icon: '📖', color: 'from-amber-500 to-orange-500', maxStars: 1 },
+      { id: 'who',      num: 7, type: 'who_said_and_moral', titleEn: 'Who Said It?',     titleAr: 'المرحلة 7: من القائل؟ ودرس القصة',   skillEn: 'Voices, Empathy and Values',           icon: '👑', color: 'from-sky-500 to-indigo-600',   maxStars: (STORY_CONFIG.stages?.whoSaid?.length || 0) + 1 }
+    ];
+
+    const state = {
+      screen: 'welcome', currentStageIdx: 0, currentQuestionIdx: 0,
+      arabicHelper: true, sfxEnabled: true, attemptsOnQuestion: 0, questionSolved: false, isAnimatingAnswer: false, currentStageEarned: 0,
+      stageStars: {}, stageCompleted: {}, mapPage: 0, flashPage: 0, certPage: 0,
+      seqShuffled: [], seqSelectedOrders: [], vocabTab: 'flash',
+      vocabStarsFlags: { flash: false, memory: false, spell: false },
+      flashHeardSet: new Set(), spokenVocabSet: new Set(), memPairCount: 4, memCards: [], memFlippedIds: [], memMatchedIds: new Set(),
+      memLock: false, memMoves: 0, memFeedbackHtml: '',
+      spellWordIdx: 0, spellWordId: null, spellTiles: [], spellSlots: [], spellSolved: false, spellWrongHtml: '',
+      activeSynonyms: [], activeWordHunter: [], activeTrueFalse: [], activeFillBlank: [], activeWhoSaid: [],
+      activeMoral: null, activeSpellVocab: [], lastMoralCorrectIdx: -1, stageSessions: {}, playerName: '',
+      mistakes: [], stageMistakeCounts: {}, noArabicStages: new Set(), reviewIdx: 0
+    };
+    STAGES.forEach(s => { state.stageStars[s.id] = 0; state.stageCompleted[s.id] = false; state.stageMistakeCounts[s.id] = 0; });
+    const STORAGE_KEY = 'cogito_quest_v2_' + String(STORY_CONFIG.meta?.titleEn || 'story').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          stageStars: state.stageStars, stageCompleted: state.stageCompleted,
+          vocabTab: state.vocabTab, vocabStarsFlags: state.vocabStarsFlags,
+          flashHeard: [...state.flashHeardSet], spokenVocab: [...state.spokenVocabSet],
+          flashPage: state.flashPage, mapPage: state.mapPage,
+          memPairCount: state.memPairCount,
+          memCards: (state.memCards || []).map(c => ({ uid: c.uid, pairId: c.pairId, kind: c.kind })),
+          memMatchedIds: [...state.memMatchedIds], memMoves: state.memMoves,
+          activeSpellVocabIds: (state.activeSpellVocab || []).map(v => v.id),
+          spellWordIdx: state.spellWordIdx, spellWordId: state.spellWordId,
+          spellTiles: state.spellTiles, spellSlots: state.spellSlots, spellSolved: state.spellSolved,
+          stageSessions: state.stageSessions, lastMoralCorrectIdx: state.lastMoralCorrectIdx, playerName: state.playerName,
+          mistakes: state.mistakes, stageMistakeCounts: state.stageMistakeCounts,
+          noArabicStages: [...state.noArabicStages]
+        }));
+      } catch (e) {}
+    }
+
+    function loadProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!saved || typeof saved !== 'object') return;
+        STAGES.forEach(s => {
+          if (Number.isFinite(saved.stageStars?.[s.id])) state.stageStars[s.id] = Math.min(s.maxStars, Math.max(0, saved.stageStars[s.id]));
+          if (typeof saved.stageCompleted?.[s.id] === 'boolean') state.stageCompleted[s.id] = saved.stageCompleted[s.id];
+          if (Number.isFinite(saved.stageMistakeCounts?.[s.id])) state.stageMistakeCounts[s.id] = Math.max(0, saved.stageMistakeCounts[s.id]);
+        });
+        if (['flash', 'memory', 'spell'].includes(saved.vocabTab)) state.vocabTab = saved.vocabTab;
+        if (saved.vocabStarsFlags) state.vocabStarsFlags = { flash: !!saved.vocabStarsFlags.flash, memory: !!saved.vocabStarsFlags.memory, spell: !!saved.vocabStarsFlags.spell };
+        for (const [k, sk] of [['flashHeard', 'flashHeardSet'], ['spokenVocab', 'spokenVocabSet'], ['noArabicStages', 'noArabicStages']]) {
+          if (Array.isArray(saved[k])) state[sk] = new Set(saved[k]);
+        }
+        if (Array.isArray(saved.mistakes)) state.mistakes = saved.mistakes.filter(m => m && m.key);
+        for (const k of ['flashPage', 'mapPage', 'memPairCount', 'memMoves', 'lastMoralCorrectIdx']) {
+          if (Number.isFinite(saved[k])) state[k] = saved[k];
+        }
+
+        const vocabList = STORY_CONFIG.vocabulary || [];
+        const vocabMap = new Map(vocabList.map(v => [v.id, v]));
+        if (Array.isArray(saved.memCards) && saved.memCards.length) {
+          const restored = saved.memCards.map(c => c && vocabMap.has(c.pairId) ? { uid: c.uid, pairId: c.pairId, kind: c.kind, vocab: vocabMap.get(c.pairId) } : null).filter(Boolean);
+          if (restored.length === saved.memCards.length) {
+            state.memCards = restored;
+            state.memMatchedIds = new Set(Array.isArray(saved.memMatchedIds) ? saved.memMatchedIds : []);
+          }
+        }
+        if (Array.isArray(saved.activeSpellVocabIds) && saved.activeSpellVocabIds.length === vocabList.length) {
+          const restoredSpell = saved.activeSpellVocabIds.map(id => vocabMap.get(id)).filter(Boolean);
+          if (restoredSpell.length === vocabList.length) {
+            Object.assign(state, {
+              activeSpellVocab: restoredSpell,
+              spellWordIdx: Number.isFinite(saved.spellWordIdx) ? saved.spellWordIdx : 0,
+              spellWordId: saved.spellWordId || null,
+              spellTiles: Array.isArray(saved.spellTiles) ? saved.spellTiles : [],
+              spellSlots: Array.isArray(saved.spellSlots) ? saved.spellSlots : [],
+              spellSolved: !!saved.spellSolved
+            });
+          }
+        }
+        if (saved.stageSessions && typeof saved.stageSessions === 'object' && !Array.isArray(saved.stageSessions)) state.stageSessions = saved.stageSessions;
+        if (typeof saved.playerName === 'string') state.playerName = saved.playerName;
+      } catch (e) {}
+    }
+
+    function saveCurrentStageSession() {
+      if (state.screen !== 'play') return;
+      const stage = STAGES[state.currentStageIdx];
+      if (!stage) return;
+      if (stage.type !== 'vocab_studio') {
+        const session = {
+          currentQuestionIdx: state.currentQuestionIdx,
+          currentStageEarned: state.currentStageEarned,
+          attemptsOnQuestion: state.attemptsOnQuestion,
+          questionSolved: state.questionSolved
+        };
+        const map = { synonyms: 'activeSynonyms', word_hunter: 'activeWordHunter', true_false: 'activeTrueFalse', fill_blank: 'activeFillBlank' };
+        if (map[stage.type]) session.activeData = state[map[stage.type]];
+        else if (stage.type === 'sequencing') { session.seqShuffled = state.seqShuffled; session.seqSelectedOrders = [...(state.seqSelectedOrders || [])]; }
+        else if (stage.type === 'who_said_and_moral') { session.activeWhoSaid = state.activeWhoSaid; session.activeMoral = state.activeMoral; }
+        state.stageSessions[stage.id] = session;
+      }
+      saveProgress();
+    }
+
+    /* =========================================================================
+       AUDIO ENGINE (Native Web Audio SFX + Reliable Web Speech API)
+       ========================================================================= */
+    let nativeAudioCtx = null, masterGain = null, noiseBuffer = null;
+    let activeUtterance = null, speakDelayTimer = null, speakWatchdog = null, speechScheduleTimer = null, memTimer = null, shadowingTimer = null;
+    let flyAnimTimer = null, flyAnimClone = null;
+
+    function clearPendingTimers() {
+      if (memTimer) { clearTimeout(memTimer); memTimer = null; state.memLock = false; state.memFlippedIds = []; }
+      if (speechScheduleTimer) { clearTimeout(speechScheduleTimer); speechScheduleTimer = null; }
+      if (shadowingTimer) { clearInterval(shadowingTimer); shadowingTimer = null; }
+      if (flyAnimTimer) { clearTimeout(flyAnimTimer); flyAnimTimer = null; }
+      if (flyAnimClone) { flyAnimClone.remove(); flyAnimClone = null; }
+      state.isAnimatingAnswer = false;
+    }
+
+    function scheduleSpeech(fn, delay = 320) {
+      if (speechScheduleTimer) clearTimeout(speechScheduleTimer);
+      speechScheduleTimer = setTimeout(() => { speechScheduleTimer = null; fn(); }, delay);
+    }
+
+    function getAudioCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!nativeAudioCtx) {
+        try {
+          nativeAudioCtx = new AudioCtx();
+          const comp = nativeAudioCtx.createDynamicsCompressor();
+          comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 6; comp.attack.value = 0.005; comp.release.value = 0.15;
+          masterGain = nativeAudioCtx.createGain();
+          masterGain.gain.value = 0.9;
+          masterGain.connect(comp);
+          comp.connect(nativeAudioCtx.destination);
+          const len = Math.floor(nativeAudioCtx.sampleRate * 0.16);
+          noiseBuffer = nativeAudioCtx.createBuffer(1, len, nativeAudioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        } catch (e) { nativeAudioCtx = null; return null; }
+      }
+      if (nativeAudioCtx.state === 'suspended') { try { nativeAudioCtx.resume()?.catch?.(() => {}); } catch (e) {} }
+      return nativeAudioCtx;
+    }
+
+    function scheduleTone(ctx, freq, startOffset, duration, { type = 'triangle', peak = 0.28, slideTo = null } = {}) {
+      const t = ctx.currentTime + Math.max(0.005, startOffset), dur = Math.max(0.01, duration);
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slideTo > 0) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(peak, t + Math.min(0.012, dur * 0.4));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(masterGain || ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    function playApplause(ctx, durationSec = 1.2, clapCount = 28) {
+      if (!ctx || !noiseBuffer) return;
+      const start = ctx.currentTime + 0.03, dest = masterGain || ctx.destination;
+      for (let i = 0; i < clapCount; i++) {
+        const p = i / clapCount, t = start + p * durationSec * 0.85 + Math.random() * 0.07;
+        const src = ctx.createBufferSource(); src.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(1000 + Math.random() * 1400, t); filter.Q.setValueAtTime(1 + Math.random() * 1.2, t);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime((0.30 + Math.random() * 0.24) * (1 - p * 0.45), t + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.065 + Math.random() * 0.055);
+        src.connect(filter); filter.connect(gain);
+        if (typeof ctx.createStereoPanner === 'function') {
+          const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime((Math.random() - 0.5) * 1.1, t);
+          gain.connect(pan); pan.connect(dest);
+        } else gain.connect(dest);
+        src.start(t); src.stop(t + 0.14);
+      }
+    }
+
+    function playSoftTrillWrong(ctx) {
+      const now = ctx.currentTime + 0.01, notes = [392, 349.23, 392, 349.23, 329.63, 293.66], step = 0.055;
+      const osc = ctx.createOscillator(), sub = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      osc.type = 'triangle'; sub.type = 'sine'; filter.type = 'lowpass'; filter.frequency.setValueAtTime(1500, now);
+      notes.forEach((f, idx) => { osc.frequency.setValueAtTime(f, now + idx * step); sub.frequency.setValueAtTime(f * 0.5, now + idx * step); });
+      const end = now + notes.length * step + 0.16;
+      osc.frequency.exponentialRampToValueAtTime(245, end); sub.frequency.exponentialRampToValueAtTime(122.5, end);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.34, now + 0.025);
+      gain.gain.setValueAtTime(0.30, now + notes.length * step - 0.02); gain.gain.exponentialRampToValueAtTime(0.0008, end + 0.06);
+      osc.connect(filter); sub.connect(filter); filter.connect(gain); gain.connect(masterGain || ctx.destination);
+      osc.start(now); sub.start(now); osc.stop(end + 0.08); sub.stop(end + 0.08);
+    }
+
+    function playSfx(type) {
+      if (!state.sfxEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const handlers = {
+        click: () => scheduleTone(ctx, 560, 0, 0.08, { type: 'sine', peak: 0.24, slideTo: 720 }),
+        pop: () => scheduleTone(ctx, 520, 0, 0.09, { type: 'triangle', peak: 0.28, slideTo: 880 }),
+        success: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => scheduleTone(ctx, f, i * 0.07, i === 3 ? 0.34 : 0.17, { peak: 0.26 + i * 0.013 }));
+          playApplause(ctx, 1.25, 28);
+        },
+        wrong: () => playSoftTrillWrong(ctx),
+        fanfare: () => {
+          [[523.25, 659.25, 783.99], [587.33, 739.99, 880], [659.25, 783.99, 987.77], [523.25, 659.25, 783.99, 1046.5]]
+            .forEach((chord, i) => chord.forEach(f => scheduleTone(ctx, f, i * 0.20 + (i === 3 ? 0.02 : 0), i === 3 ? 0.58 : 0.22, { peak: i === 3 ? 0.18 : 0.16 })));
+          playApplause(ctx, 1.75, 38);
+        }
+      };
+      const run = () => { try { handlers[type]?.(); } catch (e) {} };
+      ctx.state === 'suspended' ? ctx.resume().then(run).catch(() => {}) : run();
+    }
+
+    let availableVoices = [];
+    function loadVoices() { try { if ('speechSynthesis' in window) availableVoices = window.speechSynthesis.getVoices() || []; } catch (e) {} }
+    if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
+
+    function pickBestEnglishVoice() {
+      if (!availableVoices.length) loadVoices();
+      const en = availableVoices.filter(v => v.lang && /^en([-_]|$)/i.test(v.lang));
+      if (!en.length) return null;
+      const pool = en.filter(v => v.localService), list = pool.length ? pool : en;
+      return list.find(v => /samantha|zira|aria|jenny|ava|allison|victoria|karen|tessa|daniel|natural/i.test(v.name)) || list.find(v => /^en[-_]US$/i.test(v.lang)) || list[0] || null;
+    }
+
+    function stopSpeech() {
+      [speechScheduleTimer, speakDelayTimer, speakWatchdog].forEach(clearTimeout);
+      speechScheduleTimer = speakDelayTimer = speakWatchdog = null;
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+      activeUtterance = null;
+      $('mainListenBtn')?.classList.remove('animate-speaking');
+    }
+
+    function speakEnglish(text, { slow = false, role = 'narrator', retryDefault = false } = {}) {
+      if (!('speechSynthesis' in window) || !text) return;
+      getAudioCtx();
+      try {
+        const synth = window.speechSynthesis;
+        clearTimeout(speakDelayTimer); clearTimeout(speakWatchdog);
+        speakDelayTimer = speakWatchdog = null;
+        const utter = new SpeechSynthesisUtterance(String(text));
+        utter.lang = 'en-US';
+        utter.volume = 1;
+        if (!retryDefault) { const v = pickBestEnglishVoice(); if (v) utter.voice = v; }
+        const roles = { beast: [slow ? 0.60 : 0.78, 0.68], beauty: [slow ? 0.68 : 0.96, 1.20], father: [slow ? 0.65 : 0.86, 0.88] };
+        [utter.rate, utter.pitch] = roles[role] || [slow ? 0.66 : 0.92, 1.05];
+        const setSpeaking = on => $('mainListenBtn')?.classList.toggle('animate-speaking', on);
+        const finish = () => { if (activeUtterance !== utter) return false; setSpeaking(false); clearTimeout(speakWatchdog); speakWatchdog = null; return true; };
+        utter.onstart = () => { if (activeUtterance === utter) setSpeaking(true); };
+        utter.onend = finish;
+        utter.onerror = ev => {
+          if (finish() && !retryDefault && ev && ev.error !== 'canceled' && ev.error !== 'interrupted') speakEnglish(text, { slow, role, retryDefault: true });
+        };
+        activeUtterance = utter;
+        const doSpeak = () => {
+          try { if (synth.paused) synth.resume(); synth.speak(utter); speakWatchdog = setTimeout(() => setSpeaking(false), 9000); } catch (e) {}
+        };
+        if (synth.speaking || synth.pending) { synth.cancel(); speakDelayTimer = setTimeout(doSpeak, 70); } else doSpeak();
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       CANVAS EFFECTS & ZERO-SCROLL AUTO-FIT
+       ========================================================================= */
+    const fxCanvas = $('fxCanvas'), fxCtx = fxCanvas?.getContext('2d');
+    let fireflies = [], confetti = [];
+    function resizeFxCanvas() { if (fxCanvas) { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; } }
+    function initFireflies() {
+      if (!fxCanvas) return;
+      fireflies = Array.from({ length: Math.min(34, Math.floor(window.innerWidth / 34)) }, () => ({
+        x: Math.random() * fxCanvas.width, y: Math.random() * fxCanvas.height,
+        r: 1.5 + Math.random() * 2.4, vx: (Math.random() - 0.5) * 0.35, vy: -0.15 - Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2, color: Math.random() > 0.35 ? '#fde047' : '#f0abfc'
+      }));
+    }
+
+    function launchConfetti(amount = 65) {
+      if (!fxCanvas) return;
+      const palette = ['#fbbf24', '#c084fc', '#f43f5e', '#34d399', '#60a5fa', '#fde047'];
+      for (let i = 0; i < amount; i++) {
+        confetti.push({
+          x: fxCanvas.width * (0.2 + Math.random() * 0.6), y: fxCanvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 11, vy: -6 - Math.random() * 9,
+          size: 6 + Math.random() * 7, rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.25,
+          color: palette[Math.floor(Math.random() * palette.length)], life: 1
+        });
+      }
+    }
+
+    function animateFx() {
+      if (!fxCtx || !fxCanvas) return;
+      const { width: w, height: h } = fxCanvas;
+      fxCtx.clearRect(0, 0, w, h);
+      for (const f of fireflies) {
+        f.x += f.vx; f.y += f.vy; f.phase += 0.025;
+        if (f.y < -10) { f.y = h + 10; f.x = Math.random() * w; }
+        if (f.x < -10) f.x = w + 10;
+        if (f.x > w + 10) f.x = -10;
+        fxCtx.save();
+        fxCtx.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(f.phase));
+        fxCtx.fillStyle = f.color; fxCtx.shadowBlur = 10; fxCtx.shadowColor = f.color;
+        fxCtx.beginPath(); fxCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2); fxCtx.fill();
+        fxCtx.restore();
+      }
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.x += c.vx; c.y += c.vy; c.vy += 0.26; c.vx *= 0.99; c.rot += c.vrot; c.life -= 0.008;
+        if (c.life <= 0 || c.y > h + 30) { confetti.splice(i, 1); continue; }
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.min(1, c.life * 1.4);
+        fxCtx.translate(c.x, c.y); fxCtx.rotate(c.rot);
+        fxCtx.fillStyle = c.color; fxCtx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+        fxCtx.restore();
+      }
+      requestAnimationFrame(animateFx);
+    }
+
+    function fitCardToViewport() {
+      const root = $('gameRoot'), card = $('gameCard');
+      if (!root || !card) return;
+      card.style.transform = 'none';
+      const availW = root.clientWidth - 10, availH = root.clientHeight - 8;
+      const cardW = card.scrollWidth, cardH = card.scrollHeight;
+      if (!cardW || !cardH || availW <= 0 || availH <= 0) return;
+      if (cardH > availH || cardW > availW) {
+        card.style.transform = `scale(${Math.max(0.55, Math.min(1, availH / cardH, availW / cardW)).toFixed(4)})`;
+      }
+    }
+
+    function toggleFullscreen() {
+      playSfx('click');
+      try { (!document.fullscreenElement ? document.documentElement.requestFullscreen?.() : document.exitFullscreen?.())?.catch?.(() => {}); } catch (e) {}
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...(arr || [])];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function shuffleOptionsAvoiding(options, isCorrectFn, avoidIdx) {
+      if (!Array.isArray(options) || options.length < 2) return [...(options || [])];
+      let res = shuffleArray(options);
+      for (let t = 0; res.findIndex(isCorrectFn) === avoidIdx && t < 10; t++) res = shuffleArray(options);
+      return res;
+    }
+
+    function getActiveList(stateKey, cfgKey) {
+      return state[stateKey]?.length ? state[stateKey] : STORY_CONFIG.stages[cfgKey];
+    }
+
+    function prepareRandomizedStage(stage) {
+      if (!stage) return;
+      const shuffleQ = (list, getFn, srcOpts, outKey = 'options') => {
+        let prev = -1;
+        return shuffleArray(list).map(q => {
+          const isCorr = getFn(q), opts = shuffleOptionsAvoiding(srcOpts || q.options, isCorr, prev);
+          prev = opts.findIndex(isCorr);
+          return { ...q, [outKey]: opts };
+        });
+      };
+      const qStages = {
+        synonyms: ['activeSynonyms', 'synonyms', q => o => o === q.synonym],
+        word_hunter: ['activeWordHunter', 'wordHunter', () => o => o.correct],
+        fill_blank: ['activeFillBlank', 'fillBlank', q => o => o === q.answer]
+      };
+      if (qStages[stage.type]) {
+        const [sk, ck, fn] = qStages[stage.type];
+        state[sk] = shuffleQ(STORY_CONFIG.stages[ck], fn);
+      } else if (stage.type === 'vocab_studio') {
+        Object.assign(state, { activeSpellVocab: shuffleArray(STORY_CONFIG.vocabulary), spellWordIdx: 0, spellWordId: null, spellTiles: [], spellSlots: [], spellSolved: false, spellWrongHtml: '', memCards: [], memFlippedIds: [], memMatchedIds: new Set(), memFeedbackHtml: '' });
+      } else if (stage.type === 'true_false') {
+        state.activeTrueFalse = shuffleArray(STORY_CONFIG.stages.trueFalse);
+      } else if (stage.type === 'sequencing') {
+        initSequencingPuzzle();
+      } else if (stage.type === 'who_said_and_moral') {
+        state.activeWhoSaid = shuffleQ(STORY_CONFIG.stages.whoSaid, q => c => c.id === q.characterId, STORY_CONFIG.characters, 'shuffledChars');
+        const mOrig = STORY_CONFIG.stages.moral;
+        const opts = shuffleOptionsAvoiding(mOrig.options, o => o.correct, state.lastMoralCorrectIdx);
+        state.lastMoralCorrectIdx = opts.findIndex(o => o.correct);
+        state.activeMoral = { ...mOrig, options: opts };
+      }
+    }
+
+    const getTotalStars = () => Object.values(state.stageStars || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    const getMaxTotalStars = () => STAGES.reduce((sum, s) => sum + s.maxStars, 0);
+
+    function updateHud() {
+      const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+      setTxt('hudStarsCount', getTotalStars());
+      setTxt('hudMaxStars', getMaxTotalStars());
+      $('btnMapNav')?.classList.toggle('hidden', state.screen === 'welcome' || state.screen === 'map');
+      setTxt('sfxIcon', state.sfxEnabled ? '🔊' : '🔇');
+      const dot = $('arStatusDot');
+      if (dot) dot.className = `w-1.5 h-1.5 rounded-full inline-block ${state.arabicHelper ? 'bg-emerald-400' : 'bg-rose-400'}`;
+      document.querySelectorAll('.ar-helper').forEach(el => { el.style.display = state.arabicHelper ? '' : 'none'; });
+    }
+
+    function toggleArabicHelper() { playSfx('click'); state.arabicHelper = !state.arabicHelper; updateHud(); requestAnimationFrame(fitCardToViewport); }
+    function toggleSfx() { state.sfxEnabled = !state.sfxEnabled; if (state.sfxEnabled) playSfx('click'); updateHud(); }
+
+    function closeModal() {
+      if (shadowingTimer) { clearInterval(shadowingTimer); shadowingTimer = null; }
+      const ov = $('modalOverlay');
+      if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
+    }
+
+    function showModal(html) {
+      const ov = $('modalOverlay'), box = $('modalBox');
+      if (!ov || !box) return;
+      box.innerHTML = html;
+      ov.classList.remove('hidden'); ov.classList.add('flex');
+      updateHud();
+    }
+
+    /* =========================================================================
+       PEDAGOGICAL ENHANCEMENTS: MISTAKE TRACKER, STORY PEEK, SPEAKING & REPORT
+       ========================================================================= */
+    const getSortedStoryEvents = () => [...(STORY_CONFIG.stages.sequencing || [])].sort((a, b) => a.order - b.order);
+    const modalCloseBtnHtml = '<button type="button" onclick="stopSpeech(); closeModal();" class="game-btn bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 rounded-xl px-2.5 py-1 text-xs font-ar font-bold">إغلاق ✕</button>';
+
+    function recordMistake({ key, stageId, labelEn, answerEn, meaningAr, image, speakText }) {
+      if (!stageId) return;
+      state.stageMistakeCounts = state.stageMistakeCounts || {};
+      state.stageMistakeCounts[stageId] = (state.stageMistakeCounts[stageId] || 0) + 1;
+      if (key && !state.mistakes.some(m => m.key === key)) {
+        const stage = STAGES.find(s => s.id === stageId);
+        state.mistakes.push({
+          key, stageId,
+          stageTitleAr: stage?.titleAr || '',
+          labelEn: labelEn || '',
+          answerEn: answerEn || '',
+          meaningAr: meaningAr || '',
+          image: image || STORY_CONFIG.meta.coverImage,
+          speakText: speakText || answerEn || labelEn || ''
+        });
+      }
+      saveProgress();
+    }
+
+    function openStoryPeekModal() {
+      playSfx('click');
+      stopSpeech();
+      const events = getSortedStoryEvents();
+      const m = STORY_CONFIG.meta;
+      showModal(`
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <h3 class="font-ar text-base sm:text-lg font-extrabold text-amber-950">📖 ملخص قصة «${m.titleAr}»</h3>
+          ${modalCloseBtnHtml}
+        </div>
+        <div class="flex items-center justify-between gap-2 mb-2.5 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
+          <span class="font-ar text-xs text-slate-600">اضغط على أي مشهد لتستمع إليه بالإنجليزية!</span>
+          <button type="button" onclick="speakFullStorySummary()" class="game-btn btn-sky px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">🔊 Listen All</button>
+        </div>
+        <div class="flex flex-col gap-2 max-h-[54vh] overflow-y-auto pr-1 mb-3 text-left">
+          ${events.map((ev, i) => `
+            <button type="button" onclick="speakEnglish('${escapeJsStr(ev.text)}')" class="choice-card rounded-2xl p-2.5 flex items-center gap-2.5 w-full text-left">
+              <span class="w-7 h-7 shrink-0 rounded-full bg-amber-500 text-white font-bold text-xs flex items-center justify-center shadow">${i + 1}</span>
+              ${renderStoryImage(ev.image, 'w-12 h-12')}
+              <div class="flex-1 min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-amber-950 leading-snug">${ev.text} 🔊</div>
+                ${ev.meaningAr ? `<div class="font-ar ar-helper text-[11px] text-slate-600 mt-0.5 text-right">${ev.meaningAr}</div>` : ''}
+              </div>
+            </button>
+          `).join('')}
+        </div>
+        <button type="button" onclick="stopSpeech(); closeModal();" class="game-btn btn-gold w-full py-2.5 rounded-xl font-bold text-sm font-ar">العودة إلى اللعبة ↩</button>
+      `);
+    }
+
+    function speakFullStorySummary() {
+      const fullText = getSortedStoryEvents().map(e => e.text).join(' ');
+      if (fullText) speakEnglish(fullText, { slow: false });
+    }
+
+    function openMistakeReviewModal(idx = 0) {
+      playSfx('click');
+      stopSpeech();
+      if (!state.mistakes.length) {
+        showModal(`
+          <div class="text-5xl mb-2">🌟👏</div>
+          <h3 class="font-ar text-xl font-extrabold text-emerald-700 mb-2">لا توجد أخطاء للمراجعة!</h3>
+          <p class="font-ar text-sm text-slate-600 mb-4">أنت بطل متميّز! لقد أتقنت جميع الأسئلة التي راجعتها بنجاح.</p>
+          <button type="button" onclick="closeModal()" class="game-btn btn-gold w-full py-2.5 rounded-xl font-bold text-sm font-ar">رائع! العودة ↩</button>
+        `);
+        return;
+      }
+      state.reviewIdx = Math.max(0, Math.min(state.mistakes.length - 1, Number(idx) || 0));
+      const item = state.mistakes[state.reviewIdx];
+      showModal(`
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <span class="font-ar text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-full">⚡ مراجعة ${state.reviewIdx + 1} من ${state.mistakes.length}</span>
+          ${modalCloseBtnHtml}
+        </div>
+        <div class="font-ar text-xs font-bold text-orange-700 mb-2">${item.stageTitleAr}</div>
+        <div class="flex justify-center mb-2.5">${renderStoryImage(item.image, 'w-20 h-20')}</div>
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-3">
+          ${item.labelEn ? `<div class="text-xs sm:text-sm font-semibold text-slate-600 mb-1">${item.labelEn}</div>` : ''}
+          <div class="text-base sm:text-lg font-extrabold text-emerald-700">✅ ${item.answerEn}</div>
+          ${item.meaningAr ? `<div class="font-ar text-xs text-amber-950 mt-1.5 bg-white/90 rounded-xl p-2 border border-amber-200">${item.meaningAr}</div>` : ''}
+        </div>
+        <div class="flex items-center justify-center gap-2 mb-3">
+          <button type="button" onclick="speakEnglish('${escapeJsStr(item.speakText)}')" class="game-btn btn-sky px-4 py-2 rounded-xl font-bold text-xs sm:text-sm">🔊 Listen</button>
+          <button type="button" onclick="speakEnglish('${escapeJsStr(item.speakText)}', { slow: true })" class="game-btn btn-purple px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm">🐢 Slow</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="markMistakeMastered('${escapeJsStr(item.key)}')" class="game-btn btn-emerald py-2.5 rounded-xl font-bold text-xs sm:text-sm font-ar">✅ فهمتها وأتقنتها!</button>
+          <button type="button" onclick="openMistakeReviewModal(${(state.reviewIdx + 1) % state.mistakes.length})" class="game-btn btn-gold py-2.5 rounded-xl font-bold text-xs sm:text-sm font-ar">التالية ⏭</button>
+        </div>
+      `);
+      scheduleSpeech(() => speakEnglish(item.speakText), 240);
+    }
+
+    function markMistakeMastered(key) {
+      playSfx('success');
+      launchConfetti(35);
+      state.mistakes = state.mistakes.filter(m => m.key !== key);
+      saveProgress();
+      if (state.screen === 'map') render({ animate: false });
+      openMistakeReviewModal(state.reviewIdx);
+    }
+
+    function startSpeakingPractice(textEn, labelAr = '', vocabId = null) {
+      getAudioCtx();
+      stopSpeech();
+      if (shadowingTimer) { clearInterval(shadowingTimer); shadowingTimer = null; }
+      playSfx('pop');
+      showModal(`
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="font-ar text-xs font-bold bg-rose-100 text-rose-700 border border-rose-300 px-3 py-1 rounded-full">🎙️ تحدّي التحدّث (Say It Aloud!)</span>
+          <button type="button" onclick="stopSpeech(); closeModal();" class="game-btn bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-ar font-bold">✕</button>
+        </div>
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-3">
+          <div class="text-xl sm:text-2xl font-extrabold text-amber-950 capitalize">"${textEn}"</div>
+          ${labelAr ? `<div class="font-ar text-xs text-slate-600 mt-1">${labelAr}</div>` : ''}
+        </div>
+        <div id="shadowingStatus" class="my-3 flex flex-col items-center justify-center gap-2">
+          <div class="w-16 h-16 rounded-full bg-sky-100 border-4 border-sky-400 flex items-center justify-center text-3xl animate-speaking">🔊</div>
+          <p class="font-ar text-sm font-bold text-sky-800">استمع جيداً أولاً...</p>
+        </div>
+        <div class="flex items-center justify-center gap-2 mt-2">
+          <button type="button" onclick="startSpeakingPractice('${escapeJsStr(textEn)}', '${escapeJsStr(labelAr)}', ${vocabId ? `'${escapeJsStr(vocabId)}'` : 'null'})" class="game-btn btn-purple px-4 py-2 rounded-xl font-bold text-xs sm:text-sm font-ar">🔁 أعد المحاولة</button>
+          <button type="button" onclick="stopSpeech(); closeModal();" class="game-btn btn-gold px-4 py-2 rounded-xl font-bold text-xs sm:text-sm font-ar">متابعة ↩</button>
+        </div>
+      `);
+      speakEnglish(textEn, { slow: true });
+
+      let step = 4;
+      const setShadowStatus = (box, cls, icon, pCls, msg) => {
+        box.innerHTML = `<div class="w-16 h-16 rounded-full ${cls} flex items-center justify-center text-3xl">${icon}</div><p class="font-ar text-sm sm:text-base font-extrabold ${pCls}">${msg}</p>`;
+      };
+      shadowingTimer = setInterval(() => {
+        const box = $('shadowingStatus');
+        if (!box) { clearInterval(shadowingTimer); shadowingTimer = null; return; }
+        step--;
+        if (step >= 1) {
+          if (step === 3) playSfx('pop');
+          setShadowStatus(box, 'bg-rose-500 text-white border-4 border-rose-200 animate-mic', '🎙️', 'text-rose-700', `الآن دورك! قلها بصوت واضح... (${step})`);
+        } else {
+          clearInterval(shadowingTimer); shadowingTimer = null;
+          if (vocabId) {
+            state.spokenVocabSet.add(vocabId);
+            saveProgress();
+            syncFlashcardVisual(vocabId);
+          }
+          playSfx('success'); launchConfetti(35);
+          speakEnglish('Great pronunciation! Well done!');
+          setShadowStatus(box, 'bg-emerald-500 text-white border-4 border-emerald-200', '👏', 'text-emerald-700', 'أحسنت يا بطل! نطقك رائع جداً! 🌟');
+        }
+      }, 1150);
+    }
+
+    function openParentReportModal() {
+      playSfx('click');
+      const pct = Math.round((getTotalStars() / Math.max(1, getMaxTotalStars())) * 100);
+      const completedStages = STAGES.filter(s => state.stageCompleted[s.id]);
+      const strengths = completedStages.filter(s => (state.stageStars[s.id] || 0) >= Math.ceil(s.maxStars * 0.75) && (state.stageMistakeCounts[s.id] || 0) <= 1);
+      const needsPractice = STAGES.filter(s => (state.stageMistakeCounts[s.id] || 0) >= 2 || (state.stageCompleted[s.id] && (state.stageStars[s.id] || 0) < Math.ceil(s.maxStars * 0.6)));
+      const noArCount = state.noArabicStages.size;
+      const tipAr = completedStages.length === 0
+        ? 'شجّع الطفل على البدء بالمرحلة الأولى (بطاقات المفردات) مع استخدام زر النطق البطيء 🐢.'
+        : needsPractice.length > 0
+          ? `يُنصح بإعادة التدريب الممتع على: (${needsPractice.map(s => s.titleAr.replace(/^المرحلة \d+:\s*/, '')).join('، ')})، واستخدام زر «مراجعة الأخطاء ⚡».`
+          : noArCount === 0
+            ? 'أداء رائع جداً! كخطوة تحدٍ إضافية، جرّب إخفاء المساعدة العربية (زر «ع» في الأعلى) ليركّز الطفل على الإنجليزية فقط.'
+            : `أداء استثنائي! الطفل مستعد للانتقال إلى قصة جديدة من سلسلة ${STORY_CONFIG?.meta?.publisherName || 'Cogito Editions'}!`;
+      const statCards = [
+        ['bg-amber-50 border-amber-200', 'text-amber-600', `${pct}%`, 'نسبة الإتقان'],
+        ['bg-emerald-50 border-emerald-200', 'text-emerald-600', `${completedStages.length}/${STAGES.length}`, 'المراحل المكتملة'],
+        ['bg-sky-50 border-sky-200', 'text-sky-600', `${state.spokenVocabSet.size} 🎙️`, 'كلمات نطقها']
+      ].map(([boxCls, valCls, val, label]) => `<div class="${boxCls} border rounded-2xl p-2"><div class="text-lg font-extrabold ${valCls}">${val}</div><div class="text-[11px] text-slate-600">${label}</div></div>`).join('');
+
+      showModal(`
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="font-ar text-base sm:text-lg font-extrabold text-amber-950">📊 تقرير الأداء للأهل والمعلم</h3>
+          <button type="button" onclick="closeModal()" class="game-btn bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 rounded-xl px-2.5 py-1 text-xs font-ar font-bold">إغلاق ✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-3 font-ar text-center">${statCards}</div>
+        <div class="space-y-2 text-right font-ar text-xs sm:text-sm mb-3 max-h-[42vh] overflow-y-auto">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+            <div class="font-extrabold text-emerald-800 mb-1">💪 نقاط القوة:</div>
+            <div class="text-slate-700">${strengths.length ? strengths.map(s => `• ${s.titleAr} (⭐ ${state.stageStars[s.id] || 0}/${s.maxStars})`).join('<br/>') : 'بمجرد إكمال المراحل ستظهر هنا المهارات التي أتقنها الطفل بامتياز.'}</div>
+          </div>
+          <div class="bg-orange-50 border border-orange-200 rounded-2xl p-2.5">
+            <div class="font-extrabold text-orange-800 mb-1">🎯 مهارات يُنصح بتكرارها:</div>
+            <div class="text-slate-700">${needsPractice.length ? needsPractice.map(s => `• ${s.titleAr} (أخطاء مسجلة: ${state.stageMistakeCounts[s.id] || 0})`).join('<br/>') : 'لا توجد نقاط ضعف مسجلة حتى الآن — أداء متوازن!'}</div>
+          </div>
+          ${noArCount > 0 ? `<div class="bg-purple-50 border border-purple-200 rounded-2xl p-2.5 font-bold text-purple-800">🌟 شارة التحدي: أنهى الطفل ${noArCount} مرحلة بدون المساعدة العربية!</div>` : ''}
+          <div class="bg-amber-50 border border-amber-300 rounded-2xl p-2.5">
+            <div class="font-extrabold text-amber-900 mb-0.5">💡 نصيحة الخبير التربوي:</div>
+            <div class="text-amber-950 leading-relaxed">${tipAr}</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          ${state.mistakes.length ? `<button type="button" onclick="openMistakeReviewModal(0)" class="game-btn btn-purple flex-1 py-2.5 rounded-xl font-bold text-xs sm:text-sm font-ar">⚡ مراجعة الأخطاء (${state.mistakes.length})</button>` : ''}
+          <button type="button" onclick="closeModal()" class="game-btn btn-gold flex-1 py-2.5 rounded-xl font-bold text-xs sm:text-sm font-ar">إغلاق التقرير ↩</button>
+        </div>
+      `);
+    }
+
+    function animateWordToBlank(tileEl, slotEl, word, onDone) {
+      if (flyAnimTimer) { clearTimeout(flyAnimTimer); flyAnimTimer = null; }
+      if (flyAnimClone) { flyAnimClone.remove(); flyAnimClone = null; }
+      if (!tileEl || !slotEl) return onDone?.();
+      try {
+        const from = tileEl.getBoundingClientRect(), to = slotEl.getBoundingClientRect();
+        const fx = from.left + from.width / 2, fy = from.top + from.height / 2;
+        const dx = to.left + to.width / 2 - fx, dy = to.top + to.height / 2 - fy;
+        const clone = Object.assign(document.createElement('div'), { className: 'fly-word-clone', textContent: word });
+        Object.assign(clone.style, { left: `${fx}px`, top: `${fy}px`, transform: 'translate(-50%, -50%) scale(1)' });
+        document.body.appendChild(clone);
+        flyAnimClone = clone;
+        requestAnimationFrame(() => {
+          if (flyAnimClone !== clone) return;
+          Object.assign(clone.style, {
+            transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.08)`,
+            opacity: '0.9'
+          });
+        });
+        const expectedStage = state.currentStageIdx, expectedQ = state.currentQuestionIdx;
+        flyAnimTimer = setTimeout(() => {
+          flyAnimTimer = null;
+          if (flyAnimClone === clone) flyAnimClone = null;
+          clone.remove();
+          if (state.screen === 'play' && state.currentStageIdx === expectedStage && state.currentQuestionIdx === expectedQ) {
+            onDone?.();
+          }
+        }, 350);
+      } catch (e) { onDone?.(); }
+    }
+
+    /* =========================================================================
+       NAVIGATION, RESTART & SCREENS
+       ========================================================================= */
+    function resetNavState() {
+      saveCurrentStageSession();
+      clearPendingTimers();
+      stopSpeech();
+      closeModal();
+      playSfx('click');
+    }
+
+    function goToMap() {
+      resetNavState();
+      state.screen = 'map';
+      render();
+    }
+
+    function confirmRestartGame() {
+      playSfx('click');
+      showModal(`
+        <div class="text-5xl mb-2">🔄</div>
+        <h3 class="text-xl sm:text-2xl font-bold text-amber-950 mb-1">Start a New Game?</h3>
+        <p class="font-ar text-sm sm:text-base font-bold text-rose-700 mb-2">إعادة اللعب من جديد؟</p>
+        <p class="font-ar text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">
+          سيتم تصفير جميع النجوم والمراحل المحفوظة وتقرير الأخطاء لتبدأ المغامرة من البداية. هل أنت متأكد؟
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="closeModal()" class="game-btn bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-200 py-2.5 rounded-2xl font-bold text-sm font-ar">إلغاء</button>
+          <button type="button" onclick="restartGameConfirmed()" class="game-btn btn-rose py-2.5 rounded-2xl font-bold text-sm font-ar">نعم، ابدأ من جديد 🔄</button>
+        </div>
+      `);
+    }
+
+    function restartGameConfirmed() {
+      clearPendingTimers();
+      stopSpeech();
+      closeModal();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      Object.assign(state, {
+        screen: 'welcome', currentStageIdx: 0, currentQuestionIdx: 0,
+        attemptsOnQuestion: 0, questionSolved: false, isAnimatingAnswer: false, currentStageEarned: 0,
+        mapPage: 0, flashPage: 0, certPage: 0,
+        seqShuffled: [], seqSelectedOrders: [], vocabTab: 'flash',
+        vocabStarsFlags: { flash: false, memory: false, spell: false },
+        flashHeardSet: new Set(), spokenVocabSet: new Set(), memPairCount: 4, memCards: [], memFlippedIds: [], memMatchedIds: new Set(),
+        memLock: false, memMoves: 0, memFeedbackHtml: '',
+        spellWordIdx: 0, spellWordId: null, spellTiles: [], spellSlots: [], spellSolved: false, spellWrongHtml: '',
+        activeSynonyms: [], activeWordHunter: [], activeTrueFalse: [], activeFillBlank: [], activeWhoSaid: [],
+        activeMoral: null, activeSpellVocab: [], lastMoralCorrectIdx: -1, stageSessions: {},
+        mistakes: [], noArabicStages: new Set(), reviewIdx: 0
+      });
+      STAGES.forEach(s => { state.stageStars[s.id] = 0; state.stageCompleted[s.id] = false; state.stageMistakeCounts[s.id] = 0; });
+      playSfx('pop');
+      render();
+    }
+
+    function startAdventure() {
+      getAudioCtx();
+      playSfx('success');
+      speakEnglish(`Welcome to ${STORY_CONFIG.meta.titleEn}! Let us learn words and play!`);
+      state.screen = 'map';
+      render();
+    }
+
+    function startStage(stageIndex, initialVocabTab = null, forceReset = false) {
+      resetNavState();
+      getAudioCtx();
+
+      const stage = STAGES[stageIndex];
+      if (!stage) return;
+      state.screen = 'play';
+      state.currentStageIdx = stageIndex;
+      state.isAnimatingAnswer = false;
+
+      if (stage.type === 'vocab_studio') {
+        if (forceReset || !state.activeSpellVocab.length) prepareRandomizedStage(stage);
+        if (initialVocabTab) state.vocabTab = initialVocabTab;
+        if (state.vocabTab === 'memory' && !state.memCards.length) initMemoryGame(state.memPairCount);
+        if (state.vocabTab === 'spell') ensureSpellingSynced();
+        saveProgress();
+        render();
+        if (state.vocabTab === 'spell') {
+          const item = getActiveSpellList()?.[state.spellWordIdx];
+          if (item) scheduleSpeech(() => speakEnglish(item.word), 280);
+        }
+        return;
+      }
+
+      const dataMap = { synonyms: 'activeSynonyms', word_hunter: 'activeWordHunter', true_false: 'activeTrueFalse', fill_blank: 'activeFillBlank' };
+      const saved = !forceReset ? state.stageSessions[stage.id] : null;
+      let restoredOk = false;
+
+      if (saved && typeof saved.currentQuestionIdx === 'number') {
+        Object.assign(state, {
+          currentQuestionIdx: saved.currentQuestionIdx,
+          currentStageEarned: saved.currentStageEarned || 0,
+          attemptsOnQuestion: saved.attemptsOnQuestion || 0,
+          questionSolved: !!saved.questionSolved
+        });
+        const key = dataMap[stage.type];
+        if (key && Array.isArray(saved.activeData)) { state[key] = saved.activeData; restoredOk = true; }
+        else if (stage.type === 'sequencing' && Array.isArray(saved.seqShuffled)) {
+          state.seqShuffled = saved.seqShuffled;
+          state.seqSelectedOrders = Array.isArray(saved.seqSelectedOrders) ? [...saved.seqSelectedOrders] : [];
+          restoredOk = true;
+        } else if (stage.type === 'who_said_and_moral' && Array.isArray(saved.activeWhoSaid)) {
+          state.activeWhoSaid = saved.activeWhoSaid;
+          state.activeMoral = saved.activeMoral || STORY_CONFIG.stages.moral;
+          restoredOk = true;
+        }
+      }
+
+      if (restoredOk) {
+        const totalQ = getStageQuestionCount(stage);
+        if (state.questionSolved && state.currentQuestionIdx < totalQ - 1) {
+          state.currentQuestionIdx++;
+          state.attemptsOnQuestion = 0;
+          state.questionSolved = false;
+        } else if (state.questionSolved || state.currentQuestionIdx < 0 || state.currentQuestionIdx >= totalQ) {
+          restoredOk = false;
+        }
+      }
+
+      if (!restoredOk) {
+        delete state.stageSessions[stage.id];
+        Object.assign(state, { currentQuestionIdx: 0, currentStageEarned: 0, attemptsOnQuestion: 0, questionSolved: false });
+        prepareRandomizedStage(stage);
+      }
+
+      saveCurrentStageSession();
+      render();
+      scheduleSpeech(() => speakCurrentPrompt(false), 380);
+    }
+
+    function render({ animate = true } = {}) {
+      const root = $('gameRoot');
+      if (!root) return;
+      const fn = { welcome: renderWelcomeScreen, map: renderMapScreen, play: renderGameplayScreen, victory: renderVictoryScreen }[state.screen];
+      if (fn) root.innerHTML = fn();
+      if (!animate) $('gameCard')?.classList.remove('animate-enter');
+      updateHud();
+      requestAnimationFrame(fitCardToViewport);
+    }
+
+    function renderWelcomeScreen() {
+      const m = STORY_CONFIG.meta;
+      const stageCount = STAGES.length;
+      const badges = [
+        ['bg-fuchsia-50 border-fuchsia-200', 'text-fuchsia-700', '🔤', 'Vocab and Twins', 'مفردات ومرادفات'],
+        ['bg-sky-50 border-sky-200',         'text-sky-700',     '🎧', 'Audio and Slow',  'نطق واضح وبطيء'],
+        ['bg-amber-50 border-amber-200',     'text-amber-700',   '🏆', `${stageCount} Quests`, `${stageCount} مراحل وشهادة`]
+      ];
+      const quickBtns = [
+        ['startStage(1)', 'btn-emerald', '<span>👯 Synonyms</span>'],
+        ["startStage(0, 'memory')", 'btn-purple', '<span>🃏 Word Match</span>'],
+        ['openVictoryScreen()', 'btn-sky', '<span>🎓</span><span class="font-ar">اطبع أو احفظ الشهادة</span>']
+      ];
+      return `<section id="gameCard" class="storybook-card p-5 sm:p-7 max-w-4xl mx-auto w-full animate-enter">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-center">
+          <div class="md:col-span-5 flex flex-col items-center text-center">
+            <div class="animate-float mb-3">${renderStoryImage(m.coverImage, 'w-28 h-28 sm:w-36 sm:h-36')}</div>
+            <span class="inline-block bg-amber-100 text-amber-800 font-bold text-xs px-3 py-1 rounded-full border border-amber-300 mb-2">✨ Interactive Story and Vocab Game ✨</span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-amber-950 leading-tight">${m.titleEn}</h1>
+            <p class="text-sm sm:text-base font-semibold text-purple-700 mt-1">${m.subtitleEn}</p>
+          </div>
+          <div class="md:col-span-7 flex flex-col justify-center text-center md:text-left">
+            <p class="font-ar ar-helper text-slate-600 text-xs sm:text-sm bg-amber-50/90 border border-amber-200 rounded-2xl p-3 mb-3.5 leading-relaxed text-right">${m.welcomeAr}</p>
+            <div class="grid grid-cols-3 gap-2 mb-4 text-center text-xs font-semibold text-amber-950">
+              ${badges.map(([box, arC, ic, en, ar]) => `<div class="${box} border rounded-2xl p-2"><div class="text-xl mb-0.5">${ic}</div><div>${en}</div><div class="font-ar ar-helper text-[10px] ${arC}">${ar}</div></div>`).join('')}
+            </div>
+            <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center md:justify-start gap-2">
+              <button type="button" onclick="startAdventure()" class="game-btn btn-gold w-full sm:w-auto px-5 py-2.5 rounded-2xl text-base sm:text-lg font-bold inline-flex items-center justify-center gap-2"><span>🚀 Start Quest</span><span class="font-ar ar-helper text-xs bg-amber-900/15 px-2 py-0.5 rounded-lg">ابدأ</span></button>
+              ${quickBtns.map(([act, cls, lbl]) => `<button type="button" onclick="${act}" class="game-btn ${cls} w-full sm:w-auto px-4 py-2.5 rounded-2xl text-sm sm:text-base font-bold inline-flex items-center justify-center gap-1.5">${lbl}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </section>`;
+    }
+
+    const getMapTotalPages = () => Math.max(1, Math.ceil((STAGES.length + 1) / 4));
+    const clampMapPage = p => Math.max(0, Math.min(getMapTotalPages() - 1, p || 0));
+
+    function changeMapPage(delta) {
+      playSfx('click');
+      state.mapPage = clampMapPage((state.mapPage || 0) + delta);
+      saveProgress();
+      render({ animate: false });
+    }
+
+    function renderMapScreen() {
+      const completedCount = Object.values(state.stageCompleted).filter(Boolean).length;
+      const totalPages = getMapTotalPages();
+      const page = state.mapPage = clampMapPage(state.mapPage);
+      const offset = page * 4;
+      const mapCard = ({ onClick, cls = '', grad, icon, sub, title, titleCls, badges, skill, skillCls, ar, arCls, arrowCls }) => `
+        <button type="button" onclick="${onClick}" class="choice-card text-left rounded-3xl p-3.5 sm:p-4 flex items-center gap-3 w-full group ${cls}">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-gradient-to-br ${grad} text-white flex flex-col items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+            <span class="text-2xl sm:text-3xl leading-none">${icon}</span>
+            <span class="text-[10px] font-bold opacity-90 mt-0.5">${sub}</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base sm:text-lg font-bold ${titleCls} truncate">${title}</h3>
+              <div class="flex items-center gap-1 shrink-0">${badges}</div>
+            </div>
+            <p class="text-xs font-semibold ${skillCls} truncate">${skill}</p>
+            <p class="font-ar ar-helper text-xs ${arCls} mt-0.5 truncate">${ar}</p>
+          </div>
+          <div class="${arrowCls} text-lg font-bold hidden sm:block group-hover:translate-x-1 transition-transform">➜</div>
+        </button>`;
+
+      const cardsHtml = STAGES.slice(offset, offset + 4).map((stage, i) => {
+        const earned = state.stageStars[stage.id] || 0, done = state.stageCompleted[stage.id];
+        const resume = state.stageSessions[stage.id] ? '<span class="font-ar text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-300">متابعة ↩</span>' : '';
+        const starCls = done ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300';
+        return mapCard({
+          onClick: `startStage(${offset + i})`, grad: stage.color, icon: stage.icon, sub: `Stage ${stage.num}`,
+          title: stage.titleEn, titleCls: 'text-amber-950',
+          badges: `${resume}<span class="text-xs font-bold px-2 py-0.5 rounded-full ${starCls}">⭐ ${earned}/${stage.maxStars}</span>`,
+          skill: stage.skillEn, skillCls: 'text-purple-700', ar: stage.titleAr, arCls: 'text-slate-600', arrowCls: 'text-purple-500'
+        });
+      }).join('');
+
+      const certCardHtml = page === totalPages - 1 ? mapCard({
+        onClick: 'openVictoryScreen()', cls: 'border-amber-300 bg-gradient-to-br from-amber-50 to-yellow-50',
+        grad: 'from-amber-400 to-orange-500', icon: '🎓', sub: 'Award',
+        title: 'Reader Certificate', titleCls: 'text-amber-900',
+        badges: '<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">🖨️ Print</span>',
+        skill: STORY_CONFIG.meta.publisherName || 'Cogito Editions', skillCls: 'text-amber-700',
+        ar: 'اطبع أو احفظ شهادة الطفل القارئ باسمك!', arCls: 'text-amber-900', arrowCls: 'text-amber-500'
+      }) : '';
+
+      const navBtn = (delta, disabled, cls, label) => `<button type="button" onclick="changeMapPage(${delta})" ${disabled ? 'disabled' : ''} class="game-btn px-4 py-2 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-1.5 ${disabled ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed' : cls}">${label}</button>`;
+
+      return `<section id="gameCard" class="storybook-card p-4 sm:p-6 w-full max-w-4xl animate-enter">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b-2 border-amber-200">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-amber-950 flex items-center gap-2"><span>🗺️</span> ${STORY_CONFIG.meta.titleEn} • Quest Map</h2>
+            <p class="font-ar ar-helper text-xs sm:text-sm text-slate-600">تقدّمك ونقاطك محفوظة تلقائياً — يمكنك التنقّل بحرية بين المراحل!</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="bg-amber-100 text-amber-950 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-amber-300">Done: ${completedCount}/${STAGES.length} 🌟</span>
+            ${[
+              state.mistakes.length && ['openMistakeReviewModal(0)', 'bg-purple-100 hover:bg-purple-200 text-purple-900 border-purple-300', '⚡', `مراجعة (${state.mistakes.length})`],
+              ['openParentReportModal()', 'bg-sky-100 hover:bg-sky-200 text-sky-900 border-sky-300', '📊', 'تقرير الأهل', 'تقرير الأداء للأهل'],
+              ['openVictoryScreen()', 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300', '🎓', 'الشهادة'],
+              ['confirmRestartGame()', 'bg-rose-100 hover:bg-rose-200 text-rose-800 border-rose-300', '🔄', 'إعادة', 'إعادة اللعب من جديد']
+            ].filter(Boolean).map(([fn, cls, icon, label, title]) => `<button type="button" onclick="${fn}"${title ? ` title="${title}"` : ''} class="game-btn ${cls} border-2 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1"><span>${icon}</span><span class="font-ar">${label}</span></button>`).join('')}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">${cardsHtml}${certCardHtml}</div>
+        <div class="flex items-center justify-between gap-3 pt-3 border-t-2 border-amber-100">
+          ${navBtn(-1, page === 0, 'btn-emerald', '<span>◀</span><span class="font-ar">الصفحة السابقة</span>')}
+          <div class="flex items-center gap-2 font-bold text-xs sm:text-sm text-amber-950">
+            ${Array.from({ length: totalPages }, (_, p) => `<span class="w-2.5 h-2.5 rounded-full ${page === p ? 'bg-purple-600 scale-125' : 'bg-purple-200'} transition"></span>`).join('')}
+            <span class="font-ar bg-purple-100 border border-purple-200 px-3 py-1 rounded-full">صفحة ${page + 1} من ${totalPages}</span>
+          </div>
+          ${navBtn(1, page >= totalPages - 1, 'btn-gold', '<span class="font-ar">المراحل التالية</span><span>▶</span>')}
+        </div>
+      </section>`;
+    }
+
+    function getStageQuestionCount(stage) {
+      const cfg = { synonyms: ['activeSynonyms', 'synonyms', 0], word_hunter: ['activeWordHunter', 'wordHunter', 0], true_false: ['activeTrueFalse', 'trueFalse', 0], fill_blank: ['activeFillBlank', 'fillBlank', 0], who_said_and_moral: ['activeWhoSaid', 'whoSaid', 1] }[stage?.type];
+      return cfg ? getActiveList(cfg[0], cfg[1]).length + cfg[2] : 1;
+    }
+
+    function renderGameplayScreen() {
+      const stage = STAGES[state.currentStageIdx];
+      if (!stage) return renderMapScreen();
+      if (stage.type === 'vocab_studio') return renderVocabStudio(stage);
+      const totalQ = Math.max(1, getStageQuestionCount(stage));
+      const seqCount = STORY_CONFIG?.stages?.sequencing?.length || 0;
+      const progressPct = Math.min(100, Math.max(0, Math.round(((state.currentQuestionIdx + (state.questionSolved ? 1 : 0)) / totalQ) * 100)));
+      const body = ({ synonyms: renderSynonyms, word_hunter: renderWordHunter, true_false: renderTrueFalse, fill_blank: renderFillBlank, sequencing: renderSequencing, who_said_and_moral: renderWhoSaidAndMoral }[stage.type]?.() || '');
+      return `<section id="gameCard" class="storybook-card p-3.5 sm:p-5 w-full max-w-4xl animate-enter">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          ${renderStageBadge(stage)}
+          <div class="flex items-center gap-1.5">
+            <button id="mainListenBtn" type="button" onclick="speakCurrentPrompt(false)" class="game-btn btn-sky px-3.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5"><span>🔊</span><span>Listen</span></button>
+            <button type="button" onclick="speakCurrentPrompt(true)" class="game-btn btn-purple px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1"><span>🐢</span><span>Slow</span></button>
+            <div class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-xl">${stage.type === 'sequencing' ? `🧩 1–${seqCount}` : `${Math.min(totalQ, state.currentQuestionIdx + 1)}/${totalQ}`}</div>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-purple-100 rounded-full overflow-hidden border border-purple-200 mb-3.5">
+          <div class="h-full bg-gradient-to-r ${stage.color} rounded-full transition-all duration-500" style="width: ${Math.max(8, progressPct)}%"></div>
+        </div>
+        <div id="stagePlayArea">${body}</div>
+        <div id="feedbackBox" class="hidden absolute inset-x-3 bottom-3 z-30"></div>
+      </section>`;
+    }
+
+    function renderStageBadge(stage, num = stage.num) {
+      return `<div class="flex items-center gap-2">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${stage.color} text-white text-lg flex items-center justify-center shadow">${stage.icon}</span>
+        <div>
+          <div class="font-bold text-amber-950 text-sm sm:text-base leading-tight">Stage ${num}: ${stage.titleEn}</div>
+          <div class="font-ar ar-helper text-[11px] text-purple-700 font-bold">${stage.titleAr}</div>
+        </div>
+      </div>`;
+    }
+
+    /* =========================================================================
+       STAGE 1: VOCABULARY STUDIO
+       ========================================================================= */
+    const VOCAB_TABS = [['flash', '🔊 Cards'], ['memory', '🃏 Match'], ['spell', '🔤 Spell']];
+
+    function renderVocabTabsHtml() {
+      return VOCAB_TABS.map(([id, label]) =>
+        `<button type="button" onclick="switchVocabTab('${id}')" class="game-btn py-1.5 px-2.5 rounded-xl font-bold text-xs flex items-center gap-1 ${state.vocabTab === id ? 'bg-white text-amber-950 shadow border border-purple-400' : 'text-purple-800'}"><span>${label} ${state.vocabStarsFlags?.[id] ? '⭐' : ''}</span></button>`
+      ).join('');
+    }
+
+    function getVocabBodyHtml() {
+      return ({ flash: renderVocabFlashcards, memory: renderVocabMemory, spell: renderVocabSpelling }[state.vocabTab]?.() || '');
+    }
+
+    function renderVocabStudio(stage) {
+      return `<section id="gameCard" class="storybook-card p-3.5 sm:p-5 w-full max-w-4xl animate-enter">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          ${renderStageBadge(stage, 1)}
+          <div id="vocabTabsBar" class="flex items-center gap-1.5 bg-purple-100/80 p-1 rounded-2xl border border-purple-200">${renderVocabTabsHtml()}</div>
+        </div>
+        <div id="vocabStudioBody">${getVocabBodyHtml()}</div>
+      </section>`;
+    }
+
+    function refreshVocabTabs() {
+      const bar = $('vocabTabsBar');
+      if (bar) bar.innerHTML = renderVocabTabsHtml();
+    }
+
+    function refreshVocabStudioBody() {
+      const bodyEl = $('vocabStudioBody');
+      if (!bodyEl) return render({ animate: false });
+      refreshVocabTabs();
+      bodyEl.innerHTML = getVocabBodyHtml();
+      updateHud();
+      requestAnimationFrame(fitCardToViewport);
+    }
+
+    function switchVocabTab(tab) {
+      clearPendingTimers();
+      stopSpeech();
+      playSfx('click');
+      state.vocabTab = tab;
+      if (tab === 'memory' && !state.memCards?.length) initMemoryGame(state.memPairCount);
+      if (tab === 'spell') ensureSpellingSynced();
+      saveProgress();
+      refreshVocabStudioBody();
+      if (tab === 'spell') {
+        const item = getActiveSpellList()?.[state.spellWordIdx];
+        if (item) scheduleSpeech(() => speakEnglish(item.word), 260);
+      }
+    }
+
+    function awardVocabStar(modeKey, praiseText) {
+      state.vocabStarsFlags[modeKey] = true;
+      state.stageStars.vocab = Math.max(state.stageStars.vocab || 0, Object.values(state.vocabStarsFlags).filter(Boolean).length);
+      state.stageCompleted.vocab = true;
+      saveProgress();
+      refreshVocabTabs();
+      updateHud();
+      if (praiseText) speakEnglish(praiseText);
+    }
+
+    function changeFlashPage(delta) {
+      playSfx('click');
+      const total = Math.max(1, Math.ceil(STORY_CONFIG.vocabulary.length / 3));
+      state.flashPage = Math.max(0, Math.min(total - 1, (state.flashPage || 0) + delta));
+      saveProgress();
+      refreshVocabStudioBody();
+    }
+
+    function renderFlashBadgesHtml(vocabId) {
+      const heard = state.flashHeardSet.has(vocabId), spoken = state.spokenVocabSet.has(vocabId);
+      return `${heard ? '<span class="text-xs" title="Heard">✅</span>' : ''}${spoken ? '<span class="text-xs" title="Spoken">🎙️</span>' : ''}`;
+    }
+
+    function syncFlashcardVisual(vocabId) {
+      const card = $(`flashCard_${vocabId}`);
+      if (card && state.flashHeardSet.has(vocabId)) card.classList.add('border-emerald-400', 'bg-emerald-50/40');
+      const badges = $(`flashBadges_${vocabId}`);
+      if (badges) badges.innerHTML = renderFlashBadgesHtml(vocabId);
+      const counter = $('flashHeardCounter');
+      if (counter) counter.textContent = String(state.flashHeardSet.size);
+    }
+
+    function renderVocabFlashcards() {
+      const vocab = STORY_CONFIG.vocabulary, totalPages = Math.max(1, Math.ceil(vocab.length / 3));
+      if (!Number.isInteger(state.flashPage) || state.flashPage < 0 || state.flashPage >= totalPages) state.flashPage = 0;
+      const items = vocab.slice(state.flashPage * 3, (state.flashPage + 1) * 3);
+      const isFirst = state.flashPage === 0, isLast = state.flashPage >= totalPages - 1;
+      return `<div class="text-center mb-3">
+          <p class="font-bold text-amber-950 text-sm sm:text-base">Tap each picture card to hear the English word and phrase!</p>
+          <p class="font-ar ar-helper text-xs text-slate-600">اضغط على كل بطاقة لتسمع النطق (🐢 للبطيء و 🎙️ لترديد الكلمة بصوتك) — استمعت إلى <span id="flashHeardCounter">${state.flashHeardSet.size}</span> من ${vocab.length} كلمات</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-4">
+          ${items.map(v => {
+            const heard = state.flashHeardSet.has(v.id), idJs = escapeJsStr(v.id), idAttr = escapeHtmlAttr(v.id);
+            return `<div id="flashCard_${idAttr}" onclick="hearVocabCard('${idJs}', false)" class="choice-card rounded-3xl p-3 flex flex-col items-center text-center gap-1.5 relative ${heard ? 'border-emerald-400 bg-emerald-50/40' : ''}">
+              <div id="flashBadges_${idAttr}" class="absolute top-1.5 left-1.5 flex items-center gap-1">${renderFlashBadgesHtml(v.id)}</div>
+              <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+                <button type="button" onclick="event.stopPropagation(); startSpeakingPractice('${escapeJsStr(v.word)}', '${escapeJsStr(v.meaningAr)}', '${idJs}');" title="قلها بصوتك / Say It!" aria-label="Say it aloud" class="w-7 h-7 rounded-full bg-rose-100 hover:bg-rose-200 border border-rose-300 text-xs flex items-center justify-center">🎙️</button>
+                <button type="button" onclick="event.stopPropagation(); hearVocabCard('${idJs}', true);" title="Slow pronunciation" aria-label="Slow pronunciation" class="w-7 h-7 rounded-full bg-purple-100 hover:bg-purple-200 border border-purple-300 text-xs flex items-center justify-center">🐢</button>
+              </div>
+              ${renderStoryImage(v.image, 'w-16 h-16 sm:w-24 sm:h-24')}
+              <div class="text-base sm:text-xl font-bold text-amber-950 capitalize">${v.word}</div>
+              <div class="text-[11px] sm:text-xs font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full">"${v.phrase}"</div>
+              <div class="font-ar ar-helper text-xs font-bold text-slate-500">${v.meaningAr}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t-2 border-amber-100">
+          <button type="button" onclick="changeFlashPage(-1)" ${isFirst ? 'disabled' : ''} class="game-btn px-4 py-2 rounded-xl font-bold text-xs sm:text-sm ${isFirst ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed' : 'btn-emerald'}">◀ <span class="font-ar">السابق</span></button>
+          <span class="font-ar text-xs sm:text-sm font-bold text-amber-950 bg-purple-100 px-3 py-1 rounded-full">بطاقات ${state.flashPage + 1} / ${totalPages}</span>
+          ${!isLast
+            ? `<button type="button" onclick="changeFlashPage(1)" class="game-btn btn-gold px-4 py-2 rounded-xl font-bold text-xs sm:text-sm"><span class="font-ar">الكلمات التالية</span> ▶</button>`
+            : `<button type="button" onclick="switchVocabTab('memory')" class="game-btn btn-gold px-5 py-2 rounded-xl font-bold text-xs sm:text-sm">Word Match 🃏 ➜</button>`}
+        </div>`;
+    }
+
+    function hearVocabCard(vocabId, slow = false) {
+      getAudioCtx();
+      const v = STORY_CONFIG.vocabulary.find(i => i.id === vocabId);
+      if (!v) return;
+      state.flashHeardSet.add(vocabId);
+      const earnedNow = state.flashHeardSet.size >= Math.min(4, STORY_CONFIG.vocabulary.length) && !state.vocabStarsFlags.flash;
+      playSfx(earnedNow ? 'success' : 'pop');
+      if (earnedNow) { awardVocabStar('flash', null); launchConfetti(30); }
+      speakEnglish(`${v.word}. ${v.phrase}`, { slow });
+      saveProgress();
+      syncFlashcardVisual(vocabId);
+    }
+
+    function initMemoryGame(pairCount = state.memPairCount) {
+      clearPendingTimers();
+      const vocab = shuffleArray(STORY_CONFIG.vocabulary);
+      state.memPairCount = Math.min(Math.max(1, pairCount || 4), vocab.length);
+      const deck = vocab.slice(0, state.memPairCount).flatMap(v => [
+        { uid: `img_${v.id}`, pairId: v.id, kind: 'image', vocab: v },
+        { uid: `wrd_${v.id}`, pairId: v.id, kind: 'word', vocab: v }
+      ]);
+      Object.assign(state, { memCards: shuffleArray(deck), memFlippedIds: [], memMatchedIds: new Set(), memLock: false, memMoves: 0, memFeedbackHtml: '' });
+      saveProgress();
+    }
+
+    function renderVocabMemory() {
+      if (!state.memCards.length) initMemoryGame(state.memPairCount);
+      const total = state.memCards.length / 2, matched = state.memMatchedIds?.size || 0;
+      return `<div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 bg-purple-50 border border-purple-200 rounded-2xl px-3 py-2">
+          <div class="text-xs sm:text-sm font-bold text-amber-950">Match Picture and Word! <span class="font-ar ar-helper font-semibold text-slate-600">— طابق الصورة مع كلمتها</span></div>
+          <div class="flex items-center gap-1.5">
+            ${STORY_CONFIG.vocabulary.length >= 6 ? [4, 6].map(n => `<button type="button" onclick="playSfx('click'); initMemoryGame(${n}); refreshVocabStudioBody();" class="px-2 py-0.5 rounded-lg text-xs font-bold border ${state.memPairCount === n ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-purple-800 border-purple-200'}">${n} Pairs</button>`).join('') : ''}
+            <span id="memMatchedCounter" class="bg-white border border-purple-200 px-2.5 py-0.5 rounded-lg text-xs font-bold text-purple-700">${matched}/${total} ✅</span>
+          </div>
+        </div>
+        <div class="grid ${state.memPairCount === 6 ? 'grid-cols-4 sm:grid-cols-6' : 'grid-cols-4'} gap-2.5 mb-3">
+          ${state.memCards.map(c => {
+            const flipped = state.memFlippedIds.includes(c.uid), isMatched = state.memMatchedIds.has(c.pairId), uidAttr = escapeHtmlAttr(c.uid);
+            return `<div id="memCard_${uidAttr}" onclick="flipMemoryCard('${escapeJsStr(c.uid)}')" class="mem-card h-24 sm:h-28 ${flipped ? 'flipped' : ''} ${isMatched ? 'matched' : ''}">
+              <div class="mem-card-inner">
+                <div class="mem-face mem-back"><span class="text-2xl sm:text-3xl">✨</span><span class="text-[10px] font-bold uppercase opacity-90">Tap</span></div>
+                <div class="mem-face mem-front text-center">
+                  ${c.kind === 'image' ? renderStoryImage(c.vocab.image, 'w-14 h-14 sm:w-16 sm:h-16') : `<span class="text-sm">🔊</span><span class="text-sm sm:text-lg font-bold text-amber-950 capitalize leading-tight">${c.vocab.word}</span><span id="memMean_${uidAttr}" class="font-ar ar-helper text-[10px] text-purple-600">${isMatched ? c.vocab.meaningAr : ''}</span>`}
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div id="memFeedbackArea" class="${state.memFeedbackHtml ? 'mb-2.5' : ''}">${state.memFeedbackHtml}</div>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button type="button" onclick="playSfx('click'); initMemoryGame(state.memPairCount); refreshVocabStudioBody();" class="game-btn bg-purple-100 hover:bg-purple-200 text-purple-900 border-2 border-purple-200 px-4 py-2 rounded-xl font-bold text-xs sm:text-sm">🔄 Shuffle Cards</button>
+          <span id="memNextBtnSlot">${matched === total && total > 0 ? `<button type="button" onclick="switchVocabTab('spell')" class="game-btn btn-gold px-5 py-2 rounded-xl font-bold text-sm animate-enter">Next: Spell It! 🔤 ➜</button>` : ''}</span>
+        </div>`;
+    }
+
+    function setMemoryFeedback(html) {
+      state.memFeedbackHtml = html;
+      const box = $('memFeedbackArea');
+      if (box) {
+        box.innerHTML = html;
+        box.className = html ? 'mb-2.5' : '';
+      }
+      requestAnimationFrame(fitCardToViewport);
+    }
+
+    function flipMemoryCard(uid) {
+      if (state.memLock) return;
+      const card = state.memCards.find(c => c.uid === uid);
+      if (!card || state.memMatchedIds.has(card.pairId) || state.memFlippedIds.includes(uid)) return;
+      getAudioCtx(); playSfx('pop');
+      state.memFlippedIds.push(uid);
+      $(`memCard_${uid}`)?.classList.add('flipped');
+      if (card.kind === 'word') speakEnglish(card.vocab.word);
+      if (state.memFlippedIds.length < 2) return;
+
+      state.memMoves++; state.memLock = true;
+      const [c1, c2] = state.memFlippedIds.map(id => state.memCards.find(c => c.uid === id));
+      if (!c1 || !c2) { state.memFlippedIds = []; state.memLock = false; refreshVocabStudioBody(); return; }
+      const fb = (tone, body) => `<div class="bg-${tone}-50 border-2 border-${tone}-300 rounded-2xl px-3 py-2 text-center font-ar text-xs sm:text-sm animate-enter">${body}</div>`;
+      clearTimeout(memTimer);
+      if (c1.pairId === c2.pairId) {
+        memTimer = setTimeout(() => {
+          memTimer = null;
+          state.memMatchedIds.add(c1.pairId);
+          state.memFlippedIds = []; state.memLock = false;
+          [c1, c2].forEach(c => {
+            const el = $(`memCard_${c.uid}`);
+            if (el) { el.classList.remove('flipped'); el.classList.add('matched'); }
+            if (c.kind === 'word') {
+              const meanEl = $(`memMean_${c.uid}`);
+              if (meanEl) meanEl.textContent = c.vocab.meaningAr;
+            }
+          });
+          const total = state.memCards.length / 2, matched = state.memMatchedIds.size;
+          const cnt = $('memMatchedCounter');
+          if (cnt) cnt.textContent = `${matched}/${total} ✅`;
+          playSfx('success'); launchConfetti(28);
+          speakEnglish(`Great match! ${c1.vocab.phrase}!`);
+          setMemoryFeedback(fb('emerald', `<strong class="text-emerald-900">👏 مطابقة صحيحة: <span dir="ltr">${c1.vocab.word}</span></strong> — 💡 المعنى: «${c1.vocab.meaningAr}» (${c1.vocab.phrase})`));
+          if (matched === total) {
+            awardVocabStar('memory', 'Amazing! You matched all the story words!');
+            const nextSlot = $('memNextBtnSlot');
+            if (nextSlot) nextSlot.innerHTML = `<button type="button" onclick="switchVocabTab('spell')" class="game-btn btn-gold px-5 py-2 rounded-xl font-bold text-sm animate-enter">Next: Spell It! 🔤 ➜</button>`;
+          }
+          saveProgress(); updateHud();
+        }, 420);
+      } else {
+        playSfx('wrong');
+        setMemoryFeedback(fb('rose', `<strong class="text-rose-800">❌ خطأ — البطاقتان غير متطابقتين:</strong> <strong dir="ltr">${c1.vocab.word}</strong> («${c1.vocab.meaningAr}») ≠ <strong dir="ltr">${c2.vocab.word}</strong> («${c2.vocab.meaningAr}»)`));
+        memTimer = setTimeout(() => {
+          memTimer = null;
+          [c1, c2].forEach(c => $(`memCard_${c.uid}`)?.classList.remove('flipped'));
+          state.memFlippedIds = []; state.memLock = false;
+        }, 1150);
+      }
+    }
+
+    const cleanSpellWord = w => (w || '').toLowerCase().replace(/[^a-z]/g, '');
+
+    function getActiveSpellList() {
+      const list = STORY_CONFIG.vocabulary || [];
+      if (!Array.isArray(state.activeSpellVocab) || state.activeSpellVocab.length !== list.length) state.activeSpellVocab = shuffleArray(list);
+      return state.activeSpellVocab;
+    }
+
+    function initSpellingWord(idx) {
+      const vocab = getActiveSpellList();
+      if (!vocab.length) return;
+      const safeIdx = Number.isInteger(idx) ? idx : 0;
+      state.spellWordIdx = ((safeIdx % vocab.length) + vocab.length) % vocab.length;
+      const item = vocab[state.spellWordIdx], wordStr = cleanSpellWord(item.word);
+      let tiles = [...wordStr].map((char, id) => ({ id, char, used: false }));
+      if (tiles.length > 2) for (let t = 0; t < 8 && (tiles = shuffleArray(tiles)).map(x => x.char).join('') === wordStr; t++);
+      Object.assign(state, { spellWordId: item.id, spellTiles: tiles, spellSlots: new Array(wordStr.length).fill(null), spellSolved: false, spellWrongHtml: '' });
+      saveProgress();
+    }
+
+    function ensureSpellingSynced() {
+      const vocab = getActiveSpellList();
+      if (!vocab.length) return;
+      if (!Number.isInteger(state.spellWordIdx) || state.spellWordIdx < 0 || state.spellWordIdx >= vocab.length) state.spellWordIdx = 0;
+      const item = vocab[state.spellWordIdx];
+      const exp = [...cleanSpellWord(item.word)].sort().join('');
+      const cur = (state.spellTiles || []).map(t => t.char).sort().join('');
+      if (state.spellWordId !== item.id || state.spellTiles?.length !== exp.length || state.spellSlots?.length !== exp.length || cur !== exp) initSpellingWord(state.spellWordIdx);
+    }
+
+    function openVocabQuickSheet() {
+      playSfx('click');
+      showModal(`
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="font-ar text-lg font-extrabold text-amber-950">📖 كلمات قصة ${STORY_CONFIG.meta.titleAr}</h3>
+          <button type="button" onclick="closeModal()" class="game-btn bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 rounded-xl px-3 py-1 text-xs font-ar font-bold">إغلاق ✕</button>
+        </div>
+        <p class="font-ar text-xs text-slate-600 mb-3">اضغط على أي كلمة لسماع نطقها، ثم أغلق النافذة لتكمل الإملاء من نفس مكانك!</p>
+        <div class="grid grid-cols-2 gap-2 mb-4">${STORY_CONFIG.vocabulary.map(v => `<button type="button" onclick="speakEnglish('${escapeJsStr(v.word)}. ${escapeJsStr(v.phrase)}')" class="choice-card rounded-2xl p-2 flex items-center gap-2 text-left">${renderStoryImage(v.image, 'w-11 h-11')}<div class="min-w-0 flex-1"><div class="font-bold text-amber-950 text-sm capitalize">${v.word} 🔊</div><div class="font-ar text-[11px] text-slate-600 truncate">${v.meaningAr}</div></div></button>`).join('')}</div>
+        <button type="button" onclick="closeModal()" class="game-btn btn-gold w-full py-2.5 rounded-xl font-bold text-sm font-ar">العودة إلى الإملاء ↩</button>`);
+    }
+
+    function renderSpellSlotsHtml() {
+      return state.spellSlots.map((tid, i) => {
+        const tile = state.spellTiles.find(t => t.id === tid);
+        return `<button type="button" onclick="removeSpellLetter(${i})" class="letter-slot ${tile ? 'filled' : ''} ${state.spellSolved ? 'solved' : ''}" aria-label="Letter slot ${i + 1}">${tile ? tile.char : ''}</button>`;
+      }).join('');
+    }
+
+    function renderSpellTilesHtml() {
+      return state.spellTiles.map(t => `<button type="button" onclick="pickSpellLetter(${t.id})" class="letter-tile ${t.used ? 'used' : ''}">${t.char}</button>`).join('');
+    }
+
+    function renderSpellStatusHtml(item, hasNext) {
+      if (state.spellSolved && item) {
+        return `<div class="mt-2.5 bg-emerald-50 border-2 border-emerald-300 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 animate-enter">
+          <div class="font-ar text-xs sm:text-sm text-emerald-900"><strong>👏 رائع! "${item.word.toUpperCase()}"</strong> — المعنى: «${item.meaningAr}» (${item.phrase})</div>
+          <button type="button" onclick="${hasNext ? 'nextSpellingWord()' : 'finishVocabStudio()'}" class="game-btn btn-gold px-5 py-2 rounded-xl font-bold text-sm">${hasNext ? 'Next Word ➜' : 'Finish Stage 🏆'}</button>
+        </div>`;
+      }
+      return state.spellWrongHtml ? `<div class="mt-2.5">${state.spellWrongHtml}</div>` : '';
+    }
+
+    function refreshSpellingUI(shakeRow = false) {
+      const vocab = getActiveSpellList(), item = vocab[state.spellWordIdx];
+      const hasNext = state.spellWordIdx < vocab.length - 1;
+      const slotsRow = $('spellSlotsRow'), tilesRow = $('spellTilesRow'), statusArea = $('spellStatusArea');
+      if (!slotsRow || !tilesRow || !statusArea) return refreshVocabStudioBody();
+      slotsRow.innerHTML = renderSpellSlotsHtml();
+      tilesRow.innerHTML = renderSpellTilesHtml();
+      statusArea.innerHTML = renderSpellStatusHtml(item, hasNext);
+      refreshVocabTabs();
+      updateHud();
+      requestAnimationFrame(fitCardToViewport);
+      if (shakeRow) {
+        slotsRow.style.animation = 'none';
+        void slotsRow.offsetWidth;
+        slotsRow.style.animation = 'gentleShake 0.45s ease';
+        setTimeout(() => { if ($('spellSlotsRow') === slotsRow) slotsRow.style.animation = ''; }, 460);
+      }
+    }
+
+    function renderVocabSpelling() {
+      ensureSpellingSynced();
+      const vocab = getActiveSpellList(), item = vocab[state.spellWordIdx];
+      if (!item) return '';
+      const hasNext = state.spellWordIdx < vocab.length - 1;
+      return `<div class="bg-white border-2 border-amber-200 rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-5 flex flex-col items-center text-center">
+              <div class="flex items-center gap-2 text-xs font-bold text-purple-700 mb-2">
+                <span class="bg-purple-100 px-2.5 py-0.5 rounded-full">Word ${state.spellWordIdx + 1}/${vocab.length}</span>
+                <span class="font-ar ar-helper text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">${item.meaningAr}</span>
+              </div>
+              <div class="mb-3">${renderStoryImage(item.image, 'w-24 h-24 sm:w-28 sm:h-28')}</div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button id="mainListenBtn" type="button" onclick="speakEnglish('${escapeJsStr(item.word)}. ${escapeJsStr(item.phrase)}')" class="game-btn btn-sky px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🔊 Hear</button>
+                <button type="button" onclick="speakEnglish('${escapeJsStr(item.word)}', { slow: true })" class="game-btn btn-purple px-2.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm">🐢 Slow</button>
+                <button type="button" onclick="giveSpellingHint()" class="game-btn bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 px-2.5 py-1.5 rounded-xl font-bold text-xs sm:text-sm">💡 Hint</button>
+                <button type="button" onclick="openVocabQuickSheet()" class="game-btn bg-purple-100 hover:bg-purple-200 text-purple-900 border-2 border-purple-300 px-2.5 py-1.5 rounded-xl font-bold text-xs font-ar">📖 الكلمات</button>
+              </div>
+            </div>
+            <div class="md:col-span-7 flex flex-col items-center text-center">
+              <div id="spellSlotsRow" class="flex flex-wrap items-center justify-center gap-2 mb-4">${renderSpellSlotsHtml()}</div>
+              <div id="spellTilesRow" class="flex flex-wrap items-center justify-center gap-2 mb-3">${renderSpellTilesHtml()}</div>
+              <p class="font-ar ar-helper text-[11px] text-slate-500">اضغط على الحروف بالترتيب الصحيح (اضغط على أي مربع لإرجاع الحرف).</p>
+            </div>
+          </div>
+        </div>
+        <div id="spellStatusArea">${renderSpellStatusHtml(item, hasNext)}</div>`;
+    }
+
+    function pickSpellLetter(tileId) {
+      if (state.spellSolved) return;
+      getAudioCtx();
+      const tile = state.spellTiles.find(t => t.id === tileId), idx = state.spellSlots.indexOf(null);
+      if (!tile || tile.used || idx === -1) return;
+      playSfx('pop'); state.spellWrongHtml = ''; tile.used = true; state.spellSlots[idx] = tile.id;
+      if (state.spellSlots.includes(null)) speakEnglish(tile.char, { slow: false });
+      const wrong = checkSpellingResult();
+      saveProgress();
+      refreshSpellingUI(wrong);
+    }
+
+    function removeSpellLetter(slotIdx) {
+      if (state.spellSolved || state.spellSlots[slotIdx] == null) return;
+      playSfx('click'); state.spellWrongHtml = '';
+      const tile = state.spellTiles.find(t => t.id === state.spellSlots[slotIdx]);
+      if (tile) tile.used = false;
+      state.spellSlots[slotIdx] = null;
+      saveProgress();
+      refreshSpellingUI(false);
+    }
+
+    function giveSpellingHint() {
+      if (state.spellSolved) return;
+      ensureSpellingSynced();
+      const item = getActiveSpellList()[state.spellWordIdx];
+      if (!item) return;
+      const target = cleanSpellWord(item.word);
+      const fixIdx = [...target].findIndex((ch, i) => state.spellTiles.find(t => t.id === state.spellSlots[i])?.char !== ch);
+      if (fixIdx === -1) return;
+      const release = i => {
+        const t = state.spellTiles.find(x => x.id === state.spellSlots[i]);
+        if (t) t.used = false;
+        state.spellSlots[i] = null;
+      };
+      release(fixIdx);
+      const need = target[fixIdx];
+      let match = state.spellTiles.find(t => !t.used && t.char === need);
+      if (!match) {
+        const j = state.spellSlots.findIndex((id, idx) => idx > fixIdx && state.spellTiles.find(t => t.id === id)?.char === need);
+        if (j !== -1) { match = state.spellTiles.find(t => t.id === state.spellSlots[j]); release(j); }
+      }
+      if (match) {
+        state.spellWrongHtml = '';
+        playSfx('pop'); match.used = true; state.spellSlots[fixIdx] = match.id;
+        const wrong = checkSpellingResult();
+        saveProgress();
+        refreshSpellingUI(wrong);
+      }
+    }
+
+    function checkSpellingResult() {
+      if (state.spellSlots.includes(null)) return false;
+      const vocab = getActiveSpellList(), item = vocab[state.spellWordIdx];
+      if (!item) return false;
+      const target = cleanSpellWord(item.word);
+      const typed = state.spellSlots.map(tid => state.spellTiles?.find(t => t.id === tid)?.char || '').join('');
+      if (typed === target) {
+        state.spellSolved = true; state.spellWrongHtml = '';
+        playSfx('success'); launchConfetti(36); speakEnglish(`Awesome! ${item.word}! ${item.phrase}!`);
+        if (state.spellWordIdx === vocab.length - 1) awardVocabStar('spell', null);
+        return false;
+      }
+      playSfx('wrong'); speakEnglish('Oops! Check the letter order and try again.');
+      recordMistake({
+        key: makeStableKey('spell', item.id || item.word),
+        stageId: 'vocab',
+        labelEn: 'Spelling Word',
+        answerEn: (item.word || '').toUpperCase(),
+        meaningAr: `${item.meaningAr} (${item.phrase})`,
+        image: item.image,
+        speakText: `${item.word}. ${item.phrase}`
+      });
+      state.spellWrongHtml = `<div class="bg-rose-50 border-2 border-rose-300 rounded-2xl px-3.5 py-2 text-right font-ar text-xs sm:text-sm animate-enter"><strong class="text-rose-800">❌ خطأ في الترتيب (<span dir="ltr" class="uppercase">${typed}</span>):</strong> الكلمة تبدأ بحرف <strong dir="ltr" class="uppercase text-purple-800">«${target[0] || ''}»</strong> وتعني <strong>«${item.meaningAr}»</strong> — اضغط الحرف لإرجاعه أو 💡 Hint!</div>`;
+      return true;
+    }
+
+    function nextSpellingWord() {
+      playSfx('click'); initSpellingWord(state.spellWordIdx + 1); refreshVocabStudioBody();
+      const item = getActiveSpellList()[state.spellWordIdx];
+      if (item) scheduleSpeech(() => speakEnglish(item.word), 250);
+    }
+
+    function finishVocabStudio() {
+      awardVocabStar('spell', null);
+      state.currentStageEarned = state.stageStars.vocab || 1;
+      completeCurrentStage();
+    }
+
+    /* =========================================================================
+       STAGES 2–7: UNIFIED ANSWER HELPERS & RENDERERS
+       ========================================================================= */
+    function handleSuccess({ btn, speak, feedback, confettiCount = 32, sfx = 'success' }) {
+      state.questionSolved = true;
+      state.isAnimatingAnswer = false;
+      if (state.attemptsOnQuestion === 0) state.currentStageEarned++;
+      if (btn) btn.classList.add('is-correct');
+      playSfx(sfx); launchConfetti(confettiCount);
+      if (speak) speakEnglish(speak);
+      showFeedback(true, feedback);
+    }
+
+    function handleWrong({ btn, hintBtn, speak, feedback }) {
+      state.attemptsOnQuestion++;
+      if (btn) { btn.classList.remove('is-wrong'); void btn.offsetWidth; btn.classList.add('is-wrong'); }
+      if (state.attemptsOnQuestion >= 2 && hintBtn) hintBtn.classList.add('is-hint');
+      playSfx('wrong');
+      if (speak) speakEnglish(speak);
+      showFeedback(false, feedback);
+    }
+
+    const currentQ = (sKey, cKey) => getActiveList(sKey, cKey)?.[state.currentQuestionIdx];
+    const stageCard = (img, body) => `<div class="bg-white border-2 border-purple-200 rounded-3xl p-4 sm:p-5 mb-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">${renderStoryImage(img, 'w-20 h-20 sm:w-24 sm:h-24')}${body}</div>`;
+
+    /* --- STAGE 2: MAGIC SYNONYMS --- */
+    function renderSynonyms() {
+      const q = currentQ('activeSynonyms', 'synonyms');
+      if (!q) return '';
+      return `<div class="bg-white border-2 border-cyan-200 rounded-3xl p-3.5 sm:p-4 mb-3.5 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+          ${renderStoryImage(q.image, 'w-20 h-20 sm:w-24 sm:h-24')}
+          <div class="flex-1 text-center sm:text-left">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-600 mb-1">👯 Find the Word Twin (Same Meaning!)</div>
+            <p class="text-base sm:text-xl font-bold text-amber-950 leading-snug mb-2">${q.sentenceBefore} <span id="synWordInSentence" class="px-2 py-0.5 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-900">${q.word}</span> ${q.sentenceAfter}</p>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <span class="synonym-pill">${q.word}</span><span class="text-xl font-extrabold text-cyan-600">=</span><span id="synTwinSlot" class="synonym-slot">?</span>
+              <span class="font-ar ar-helper text-xs text-slate-600 mr-1">(${q.meaningAr})</span>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+          ${(q.options || []).map((opt, i) => `<div class="relative">
+            <button id="synOpt_${i}" type="button" onclick="handleSynonymAnswer('${escapeJsStr(opt)}', ${i})" class="choice-card rounded-2xl p-3.5 w-full text-center text-base sm:text-xl font-bold text-amber-950 flex items-center justify-center gap-1.5 pr-10"><span>✨</span><span>${opt}</span></button>
+            <button type="button" onclick="event.stopPropagation(); speakEnglish('${escapeJsStr(opt)}');" title="Hear this word" aria-label="Hear option" class="absolute top-1/2 -translate-y-1/2 right-2 w-8 h-8 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-700 flex items-center justify-center text-xs">🔊</button>
+          </div>`).join('')}
+        </div>`;
+    }
+
+    function handleSynonymAnswer(chosen, idx) {
+      if (state.questionSolved) return;
+      getAudioCtx();
+      const q = currentQ('activeSynonyms', 'synonyms');
+      if (!q) return;
+      if (chosen === q.synonym) {
+        const slot = $('synTwinSlot'), live = $('synWordInSentence');
+        if (slot) { slot.textContent = chosen; slot.classList.add('solved'); }
+        if (live) { live.textContent = chosen; live.className = 'px-2.5 py-0.5 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-emerald-900'; }
+        const full = `${q.sentenceBefore} ${q.synonym} ${q.sentenceAfter}`.replace(/\s+([.,!])/g, '$1');
+        handleSuccess({
+          btn: $(`synOpt_${idx}`), confettiCount: 35,
+          speak: `Awesome! ${q.word} means ${q.synonym}! ${full}`,
+          feedback: { titleEn: `Word Twins! "${q.word}" = "${q.synonym}"`, explainAr: `الكلمتان «${q.word}» و«${q.synonym}» لهما نفس المعنى تماماً داخل الجملة!`, meaningAr: `المعنى: «${q.meaningAr}»${q.sentenceAr ? ` — (${q.sentenceAr})` : ''}` }
+        });
+      } else {
+        const cm = q.optionMeanings?.[chosen];
+        recordMistake({
+          key: makeStableKey('syn', `${q.word}|${q.synonym}|${q.sentenceBefore}`),
+          stageId: 'synonyms',
+          labelEn: `Word Twin of "${q.word}"`,
+          answerEn: `${q.word} = ${q.synonym}`,
+          meaningAr: q.meaningAr,
+          image: q.image,
+          speakText: `${q.word} means ${q.synonym}`
+        });
+        handleWrong({
+          btn: $(`synOpt_${idx}`), hintBtn: $(`synOpt_${(q.options || []).indexOf(q.synonym)}`),
+          speak: `Oops! ${chosen} does not mean ${q.word}. Try again!`,
+          feedback: {
+            titleEn: `"${chosen}" is not the synonym of "${q.word}".`,
+            explainAr: cm ? `اخترتَ كلمة «${chosen}» ومعناها (${cm})، وهي لا تطابق معنى كلمة «${q.word}»!` : `كلمة «${chosen}» لا تحمل نفس معنى كلمة «${q.word}». ${q.hintAr || ''}`,
+            meaningAr: `المعنى المطلوب: كلمة «${q.word}» تعني «${q.meaningAr}»${q.sentenceAr ? ` — معنى الجملة: «${q.sentenceAr}»` : ''}.`
+          }
+        });
+      }
+    }
+
+    /* --- STAGE 3: WORD HUNTER --- */
+    function renderWordHunter() {
+      const q = currentQ('activeWordHunter', 'wordHunter');
+      if (!q) return '';
+      return `<div class="text-center mb-3.5">
+          <h3 class="text-lg sm:text-2xl font-bold text-amber-950 mb-1">${q.promptEn}</h3>
+          <p class="font-ar ar-helper text-xs sm:text-sm text-slate-600">${q.promptAr}</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+          ${q.options.map((opt, i) => `<div class="relative">
+            <button id="optBtn_${i}" type="button" onclick="handleWordHunterAnswer(${i})" class="choice-card rounded-3xl p-3 sm:p-4 w-full flex flex-col items-center text-center gap-2 h-full">
+              ${renderStoryImage(opt.image, 'w-16 h-16 sm:w-24 sm:h-24')}
+              <div class="text-xs sm:text-base font-bold text-amber-950 leading-snug">${opt.label}</div>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); speakEnglish('${escapeJsStr(opt.label)}');" title="Hear this option" aria-label="Hear option" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-700 flex items-center justify-center text-xs shadow-sm">🔊</button>
+          </div>`).join('')}
+        </div>`;
+    }
+
+    function handleWordHunterAnswer(idx) {
+      if (state.questionSolved) return;
+      getAudioCtx();
+      const q = currentQ('activeWordHunter', 'wordHunter'), chosen = q?.options?.[idx];
+      if (!q || !chosen) return;
+      if (chosen.correct) {
+        handleSuccess({
+          btn: $(`optBtn_${idx}`), speak: q.praiseEn,
+          feedback: { titleEn: q.praiseEn, explainAr: `ممتاز! اخترتَ الإجابة الصحيحة المطابقة لأحداث قصة «${STORY_CONFIG.meta.titleAr}».`, meaningAr: q.meaningAr || (chosen.meaningAr ? `المعنى: «${chosen.label}» تعني «${chosen.meaningAr}».` : '') }
+        });
+      } else {
+        const pre = chosen.meaningAr ? `اخترتَ «${chosen.label}» ومعناها (${chosen.meaningAr}).` : `اخترتَ «${chosen.label}».`;
+        const rightIdx = q.options.findIndex(o => o.correct), rightOpt = q.options[rightIdx];
+        recordMistake({
+          key: makeStableKey('wh', q.promptEn),
+          stageId: 'hunter',
+          labelEn: q.promptEn,
+          answerEn: rightOpt?.label || '',
+          meaningAr: q.meaningAr || rightOpt?.meaningAr || '',
+          image: rightOpt?.image,
+          speakText: q.praiseEn
+        });
+        handleWrong({
+          btn: $(`optBtn_${idx}`), hintBtn: $(`optBtn_${rightIdx}`),
+          speak: 'Oops! Listen again and pick another card.',
+          feedback: { titleEn: `"${chosen.label}" is not right. Try again!`, explainAr: `${pre} ${chosen.wrongReasonAr || q.hintAr || 'تذكّر أحداث القصة وحاول مرة أخرى!'}`, meaningAr: `${q.promptAr} — تلميح: ${q.hintAr || 'استمع للسؤال مرة أخرى ببطء 🐢'}` }
+        });
+      }
+    }
+
+    /* --- STAGE 4: TRUE OR FALSE --- */
+    function renderTrueFalse() {
+      const q = currentQ('activeTrueFalse', 'trueFalse');
+      if (!q) return '';
+      const btns = [[true, 'emerald', '✅', 'TRUE', 'صحيح'], [false, 'rose', '❌', 'FALSE', 'خطأ']]
+        .map(([v, c, icon, en, ar]) => `<button id="tfBtn_${v}" type="button" onclick="handleTrueFalse(${v})" class="game-btn btn-${c} py-4 px-4 rounded-3xl flex flex-col items-center justify-center gap-0.5"><span class="text-3xl">${icon}</span><span class="text-xl font-bold">${en}</span><span class="font-ar ar-helper text-xs bg-black/15 px-2.5 py-0.5 rounded-full">${ar}</span></button>`).join('');
+      return `${stageCard(q.image, `<div class="text-center sm:text-left"><div class="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">Is this true or false?</div><h3 class="text-lg sm:text-2xl font-bold text-amber-950 leading-snug">"${q.statement}"</h3><p class="font-ar ar-helper text-xs sm:text-sm text-slate-500 mt-1">هل هذه الجملة صحيحة (True) أم خاطئة (False) حسب قصة «${STORY_CONFIG.meta.titleAr}»؟</p></div>`)}
+        <div class="grid grid-cols-2 gap-3.5 max-w-lg mx-auto">${btns}</div>`;
+    }
+
+    function handleTrueFalse(val) {
+      if (state.questionSolved) return;
+      getAudioCtx();
+      const q = currentQ('activeTrueFalse', 'trueFalse'), btn = $(`tfBtn_${val}`);
+      if (!q) return;
+      if (val === q.answer) {
+        if (btn) btn.style.transform = 'scale(1.05)';
+        handleSuccess({ confettiCount: 30, speak: q.praiseEn, feedback: { titleEn: q.praiseEn, explainAr: 'رائع! لقد فهمتَ أحداث القصة الإنجليزية بشكل ممتاز!', meaningAr: q.meaningAr || '' } });
+      } else {
+        if (btn) { btn.style.animation = 'gentleShake 0.45s ease'; setTimeout(() => { btn.style.animation = ''; }, 460); }
+        recordMistake({
+          key: makeStableKey('tf', q.statement),
+          stageId: 'tf',
+          labelEn: q.statement,
+          answerEn: q.answer ? 'TRUE (صحيح)' : 'FALSE (خطأ)',
+          meaningAr: q.meaningAr || q.wrongExplainAr || '',
+          image: q.image,
+          speakText: q.praiseEn
+        });
+        handleWrong({
+          speak: 'Not quite! Think about the story and try the other answer.',
+          feedback: { titleEn: `Oops! "${val ? 'True' : 'False'}" is not right.`, explainAr: q.wrongExplainAr || `إجابتك غير مطابقة لأحداث القصة. ${q.hintAr || ''}`, meaningAr: q.meaningAr || (q.hintAr ? `تلميح: ${q.hintAr}` : '') }
+        });
+      }
+    }
+
+    /* --- STAGE 5: MAGIC SENTENCES --- */
+    function renderFillBlank() {
+      const q = currentQ('activeFillBlank', 'fillBlank');
+      if (!q) return '';
+      const hintLineAr = isTouchDevice()
+        ? 'اضغط على الكلمة الصحيحة لتطير مباشرة إلى الفراغ! ✨'
+        : 'اضغط على الكلمة الصحيحة (أو اسحبها للفراغ) لإكمال الجملة!';
+      return `${stageCard(q.image, `<div class="flex-1 text-center sm:text-left"><p class="text-lg sm:text-2xl font-bold text-amber-950 leading-relaxed">${q.before} <span id="magicBlankSlot" class="magic-blank" ondragover="onBlankDragOver(event)" ondragleave="onBlankDragLeave()" ondrop="onBlankDrop(event)">?</span> ${q.after}</p><p class="font-ar ar-helper text-xs sm:text-sm text-slate-500 mt-1.5">${hintLineAr}</p></div>`)}
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-2xl mx-auto">
+          ${q.options.map((w, i) => `<button id="wordTile_${i}" type="button" draggable="true" ondragstart="onWordDragStart(event, '${escapeJsStr(w)}', ${i})" onclick="handleFillBlankChoice('${escapeJsStr(w)}', ${i})" class="choice-card rounded-2xl px-4 py-3.5 text-lg sm:text-xl font-bold text-amber-950 flex items-center justify-center gap-1.5"><span>✨</span><span>${w}</span></button>`).join('')}
+        </div>`;
+    }
+
+    const onWordDragStart = (e, word, idx) => e.dataTransfer?.setData('text/plain', JSON.stringify({ word, idx }));
+    const onBlankDragOver = e => { e.preventDefault(); $('magicBlankSlot')?.classList.add('drag-over'); };
+    const onBlankDragLeave = () => $('magicBlankSlot')?.classList.remove('drag-over');
+    const onBlankDrop = e => { e.preventDefault(); onBlankDragLeave(); const raw = e.dataTransfer?.getData('text/plain'); if (!raw) return; try { const p = JSON.parse(raw); if (p?.word !== undefined) handleFillBlankChoice(p.word, p.idx); } catch {} };
+
+    function handleFillBlankChoice(word, idx) {
+      if (state.questionSolved || state.isAnimatingAnswer) return;
+      getAudioCtx();
+      const q = getActiveList('activeFillBlank', 'fillBlank')[state.currentQuestionIdx];
+      if (!q) return;
+      const tile = $(`wordTile_${idx}`);
+      if (word === q.answer) {
+        const slot = $('magicBlankSlot');
+        state.isAnimatingAnswer = true;
+        animateWordToBlank(tile, slot, word, () => {
+          if (slot) { slot.textContent = word; slot.classList.add('filled'); }
+          handleSuccess({
+            btn: tile, speak: q.speakFull,
+            feedback: { titleEn: `Magic! "${q.speakFull}"`, explainAr: 'جملة سحرية صحيحة ومكتملة! استمع لنطقها الصحيح الآن.', meaningAr: q.meaningAr || '' }
+          });
+        });
+      } else {
+        const cm = q.optionMeanings?.[word];
+        recordMistake({
+          key: makeStableKey('fb', `${q.before}|${q.answer}|${q.after}`),
+          stageId: 'blank',
+          labelEn: `${q.before} ___ ${q.after}`,
+          answerEn: q.answer,
+          meaningAr: q.meaningAr || '',
+          image: q.image,
+          speakText: q.speakFull
+        });
+        handleWrong({
+          btn: tile, hintBtn: $(`wordTile_${q.options?.indexOf(q.answer)}`),
+          speak: `${word}? Hmm, try another word!`,
+          feedback: { titleEn: `"${word}" does not fit in this sentence.`, explainAr: cm ? `اخترتَ كلمة «${word}» ومعناها (${cm})، وهي لا تناسب معنى هذه الجملة!` : `كلمة «${word}» لا تناسب سياق هذه الجملة. جرّب كلمة أخرى!`, meaningAr: `${q.hintAr || ''} ${q.meaningAr ? `— ${q.meaningAr}` : ''}`.trim() }
+        });
+      }
+    }
+
+    /* --- STAGE 6: STORY TIMELINE --- */
+    function initSequencingPuzzle() {
+      let sh = [...STORY_CONFIG.stages.sequencing];
+      if (sh.length > 1) for (let t = 0; t < 10 && (sh = shuffleArray(sh)).every((it, i) => it.order === i + 1); t++);
+      state.seqShuffled = sh; state.seqSelectedOrders = [];
+    }
+
+    function renderSequencing() {
+      const total = STORY_CONFIG.stages.sequencing.length;
+      if (state.seqShuffled.length !== total) initSequencingPuzzle();
+      const ready = state.seqSelectedOrders.length === total;
+      return `<div class="text-center mb-2.5">
+          <h3 class="text-base sm:text-xl font-bold text-amber-950">Tap the ${total} cards in the right order (1 to ${total})!</h3>
+          <p class="font-ar ar-helper text-xs text-slate-600">اضغط على البطاقات بالترتيب الصحيح للأحداث من البداية حتى النهاية.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-3.5">
+          ${state.seqShuffled.map(ev => {
+            const pos = state.seqSelectedOrders.indexOf(ev.order), num = pos !== -1 ? pos + 1 : null;
+            return `<div class="relative">
+              <button id="seqCard_${ev.order}" type="button" onclick="toggleSeqCard(${ev.order})" class="choice-card rounded-2xl p-2.5 sm:p-3 w-full text-left flex items-center gap-2.5 h-full ${num ? 'border-purple-500 bg-purple-50/70' : ''}">
+                <div class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all ${num ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white border-amber-200 shadow-md scale-105' : 'bg-slate-100 text-slate-400 border-dashed border-slate-300'}">${num || '?'}</div>
+                ${renderStoryImage(ev.image, 'w-12 h-12 sm:w-14 sm:h-14')}
+                <div class="flex-1 pr-7 text-xs sm:text-sm font-bold text-amber-950 leading-snug">${ev.text}</div>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); speakEnglish('${escapeJsStr(ev.text)}');" title="Listen to this event" aria-label="Listen to event" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-700 flex items-center justify-center text-xs shadow-sm">🔊</button>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button type="button" onclick="resetSeqSelection()" class="game-btn bg-slate-200 hover:bg-slate-300 text-slate-800 border-2 border-slate-300 px-4 py-2 rounded-xl font-bold text-xs sm:text-sm">🔄 Reset</button>
+          <button type="button" onclick="checkSeqOrder()" ${ready ? '' : 'disabled'} class="game-btn btn-gold px-6 py-2 rounded-xl font-bold text-sm sm:text-base ${ready ? '' : 'opacity-50 cursor-not-allowed'}">✨ Check My Story!</button>
+        </div>`;
+    }
+
+    function refreshSeqView() {
+      const area = $('stagePlayArea');
+      if (area) area.innerHTML = renderSequencing();
+      saveCurrentStageSession(); updateHud(); requestAnimationFrame(fitCardToViewport);
+    }
+
+    function toggleSeqCard(orderId) {
+      if (state.questionSolved) return;
+      getAudioCtx(); playSfx('click'); dismissFeedback();
+      const idx = state.seqSelectedOrders.indexOf(orderId);
+      if (idx !== -1) state.seqSelectedOrders.splice(idx, 1);
+      else if (state.seqSelectedOrders.length < STORY_CONFIG.stages.sequencing.length) {
+        state.seqSelectedOrders.push(orderId);
+        const ev = STORY_CONFIG.stages.sequencing.find(e => e.order === orderId);
+        if (ev) speakEnglish(ev.text);
+      }
+      refreshSeqView();
+    }
+
+    function resetSeqSelection() {
+      if (state.questionSolved) return;
+      playSfx('click'); state.seqSelectedOrders = []; dismissFeedback();
+      refreshSeqView();
+    }
+
+    function checkSeqOrder() {
+      const events = STORY_CONFIG.stages.sequencing;
+      if (state.questionSolved || state.seqSelectedOrders.length < events.length) return;
+      const summary = events.map(e => e.meaningAr).filter(Boolean).join(' ← ');
+      if (state.seqSelectedOrders.every((v, i) => v === i + 1)) {
+        state.seqSelectedOrders.forEach(v => $(`seqCard_${v}`)?.classList.add('is-correct'));
+        state.currentStageEarned = 1;
+        handleSuccess({ confettiCount: 55, speak: `Amazing! You put the whole ${STORY_CONFIG.meta.titleEn} story in the perfect order!`, feedback: { titleEn: 'Amazing! Perfect Story Timeline!', explainAr: `مذهل! لقد رتّبتَ أحداث قصة «${STORY_CONFIG.meta.titleAr}» بالترتيب الصحيح!`, meaningAr: summary ? `ملخص المعنى بالترتيب: ${summary}` : '' } });
+      } else {
+        let wrongPos = -1;
+        state.seqSelectedOrders.forEach((v, i) => {
+          const ok = v === i + 1;
+          $(`seqCard_${v}`)?.classList.add(ok ? 'is-correct' : 'is-wrong');
+          if (!ok && wrongPos === -1) wrongPos = i + 1;
+        });
+        recordMistake({ key: 'seq_timeline', stageId: 'seq', labelEn: `Story Timeline (1 → ${events.length})`, answerEn: events.map((e, i) => `${i + 1}) ${e.text}`).join(' '), meaningAr: summary, image: STORY_CONFIG.meta.coverImage, speakText: events.map(e => e.text).join(' ') });
+        handleWrong({
+          speak: 'Almost! Look at the green cards and try the order again.',
+          feedback: { titleEn: 'The story order is not quite right yet!', explainAr: `البطاقات الخضراء في مكانها الصحيح، أما البطاقات الحمراء (بدءاً من الرقم ${wrongPos}) فترتيبها غير صحيح. اضغط «Reset» وأعد الترتيب!`, meaningAr: `تذكير بالمعنى: تبدأ القصة بـ (${events[0]?.meaningAr || events[0]?.text || ''}) وتنتهي بـ (${events.at(-1)?.meaningAr || events.at(-1)?.text || ''}).` }
+        });
+      }
+    }
+
+    /* --- STAGE 7: WHO SAID IT? & MORAL LESSON --- */
+    function renderWhoSaidAndMoral() {
+      const whoList = getActiveList('activeWhoSaid', 'whoSaid');
+      if (state.currentQuestionIdx < whoList.length) {
+        const q = whoList[state.currentQuestionIdx], chars = q?.shuffledChars || STORY_CONFIG.characters || [];
+        return `<div class="bg-gradient-to-br from-purple-50 to-amber-50 border-2 border-purple-200 rounded-3xl p-4 mb-4 text-center">
+            <div class="text-xs font-bold uppercase tracking-wider text-purple-600 mb-1">💬 Who said this in the story?</div>
+            <blockquote class="text-lg sm:text-2xl font-bold text-amber-950 italic leading-snug">${q?.quote || ''}</blockquote>
+            <p class="font-ar ar-helper text-xs sm:text-sm text-slate-600 mt-1">استمع لصوت الشخصية واختر من قال هذه العبارة في قصة «${STORY_CONFIG.meta?.titleAr || ''}»!</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+            ${chars.map(c => `<button id="charBtn_${c.id}" type="button" onclick="handleQuoteAnswer('${c.id}')" class="choice-card rounded-3xl p-3 flex flex-col items-center gap-1.5 text-center">${renderStoryImage(c.image, 'w-16 h-16 sm:w-24 sm:h-24')}<div class="text-sm sm:text-lg font-bold text-amber-950">${c.nameEn}</div><div class="font-ar ar-helper text-[11px] font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full">${c.nameAr}</div></button>`).join('')}
+          </div>`;
+      }
+      const q = state.activeMoral || STORY_CONFIG.stages?.moral;
+      return `<div class="text-center mb-3">
+          <span class="inline-block bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold px-3 py-0.5 rounded-full mb-1">🌟 Final Lesson Question</span>
+          <h3 class="text-lg sm:text-xl font-bold text-amber-950">${q?.promptEn || ''}</h3>
+          <p class="font-ar ar-helper text-xs sm:text-sm text-slate-600">${q?.promptAr || ''}</p>
+        </div>
+        <div class="flex flex-col gap-2.5 max-w-2xl mx-auto">
+          ${(q?.options || []).map((opt, i) => `<div class="relative">
+            <button id="moralBtn_${i}" type="button" onclick="handleMoralAnswer(${i})" class="choice-card rounded-2xl p-2.5 sm:p-3 w-full flex items-center gap-3 text-left pr-12">${renderStoryImage(opt.image, 'w-12 h-12 sm:w-14 sm:h-14')}<div class="text-sm sm:text-base font-bold text-amber-950 leading-snug">${opt.label}</div></button>
+            <button type="button" onclick="speakEnglish('${escapeJsStr(opt.label)}')" aria-label="Listen to option" class="absolute top-1/2 -translate-y-1/2 right-2.5 w-8 h-8 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-700 flex items-center justify-center text-xs">🔊</button>
+          </div>`).join('')}
+        </div>`;
+    }
+
+    function handleQuoteAnswer(charId) {
+      if (state.questionSolved) return;
+      getAudioCtx();
+      const q = getActiveList('activeWhoSaid', 'whoSaid')[state.currentQuestionIdx];
+      if (!q) return;
+      const findChar = id => STORY_CONFIG.characters.find(c => c.id === id);
+      const ch = findChar(charId);
+      if (charId === q.characterId) {
+        handleSuccess({ btn: $(`charBtn_${charId}`), speak: q.praiseEn, feedback: { titleEn: q.praiseEn, explainAr: `أحسنت! عرفتَ المتحدث الصحيح (${ch?.nameAr || charId})!`, meaningAr: q.meaningAr || '' } });
+      } else {
+        const rightChar = findChar(q.characterId);
+        recordMistake({
+          key: makeStableKey('who', `${q.characterId}|${q.quote}`),
+          stageId: 'who',
+          labelEn: q.quote || '',
+          answerEn: rightChar ? `${rightChar.nameEn} (${rightChar.nameAr})` : q.characterId,
+          meaningAr: q.meaningAr || '',
+          image: rightChar?.image,
+          speakText: q.praiseEn
+        });
+        handleWrong({
+          btn: $(`charBtn_${charId}`), hintBtn: $(`charBtn_${q.characterId}`),
+          speak: 'Not that character! Listen to the quote again.',
+          feedback: { titleEn: `Not ${ch?.nameEn || 'that character'}! Try again.`, explainAr: `اخترتَ «${ch?.nameAr || charId}»، لكنه لم يقل هذه العبارة! ${q.wrongExplainAr || q.hintAr || ''}`, meaningAr: q.meaningAr || `تلميح: ${q.hintAr || ''}` }
+        });
+      }
+    }
+
+    function handleMoralAnswer(idx) {
+      if (state.questionSolved) return;
+      getAudioCtx();
+      const q = state.activeMoral || STORY_CONFIG.stages?.moral, chosen = q?.options?.[idx];
+      if (!chosen) return;
+      if (chosen.correct) {
+        handleSuccess({ btn: $(`moralBtn_${idx}`), confettiCount: 65, sfx: 'fanfare', speak: q.praiseEn, feedback: { titleEn: q.praiseEn, explainAr: 'أنت بطل القصة! لقد استوعبتَ القيمة التربوية الرائعة!', meaningAr: q.meaningAr || '' } });
+      } else {
+        const rightOpt = q.options?.find(o => o.correct);
+        recordMistake({
+          key: makeStableKey('moral', q.promptEn),
+          stageId: 'who',
+          labelEn: q.promptEn,
+          answerEn: rightOpt?.label || '',
+          meaningAr: q.meaningAr || '',
+          image: rightOpt?.image,
+          speakText: q.praiseEn
+        });
+        handleWrong({
+          btn: $(`moralBtn_${idx}`),
+          speak: 'Not quite! Think about the lesson from the story.',
+          feedback: { titleEn: 'Not quite! Pick the right lesson.', explainAr: chosen.wrongReasonAr || `هذا الخيار لا يعكس الدرس الجميل الذي تعلمناه من القصة! ${q.hintAr || ''}`, meaningAr: chosen.meaningAr ? `معنى الخيار الذي اخترتَه: «${chosen.meaningAr}». فكّر في الدرس الجميل في نهاية القصة!` : (q.meaningAr || '') }
+        });
+      }
+    }
+
+    function speakCurrentPrompt(slow = false) {
+      getAudioCtx();
+      const stage = STAGES[state.currentStageIdx], idx = state.currentQuestionIdx;
+      if (!stage) return;
+      const getQ = (sk, ck) => (getActiveList(sk, ck) || [])[idx];
+      if (stage.type === 'who_said_and_moral') {
+        const q = getQ('activeWhoSaid', 'whoSaid');
+        if (q) {
+          const ch = STORY_CONFIG.characters.find(c => c.id === q.characterId);
+          return speakEnglish((q.quote || '').replace(/"/g, ''), { slow, role: ch?.voiceRole || 'narrator' });
+        }
+        return speakEnglish((state.activeMoral || STORY_CONFIG.stages?.moral)?.speakText || '', { slow });
+      }
+      const prompts = {
+        synonyms: () => { const q = getQ('activeSynonyms', 'synonyms'); return q && (state.questionSolved ? `${q.sentenceBefore} ${q.synonym} ${q.sentenceAfter}` : `Find a word that means the same as ${q.word}. ${q.sentenceBefore} ${q.word} ${q.sentenceAfter}`); },
+        word_hunter: () => getQ('activeWordHunter', 'wordHunter')?.speakText,
+        true_false: () => { const q = getQ('activeTrueFalse', 'trueFalse'); return q && `True or false? ${q.statement}`; },
+        fill_blank: () => { const q = getQ('activeFillBlank', 'fillBlank'); return q && (state.questionSolved ? q.speakFull : q.speakBlank); },
+        sequencing: () => `Tap the story cards in the right order, from one to ${STORY_CONFIG.stages?.sequencing?.length || 0}!`
+      };
+      const text = prompts[stage.type]?.();
+      if (text) speakEnglish(text, { slow });
+    }
+
+    const dismissFeedback = () => $('feedbackBox')?.classList.add('hidden');
+
+    function showFeedback(isSuccess, { titleEn = '', explainAr = '', meaningAr = '' } = {}) {
+      const box = $('feedbackBox');
+      if (!box) return;
+      const stage = STAGES[state.currentStageIdx];
+      const isLast = !stage || state.currentQuestionIdx >= getStageQuestionCount(stage) - 1;
+      const noteBox = (cls, icon, label, txt) => txt ? `<div class="${cls} border rounded-xl px-3 py-1.5">${icon} <strong>${label}:</strong> ${txt}</div>` : '';
+      box.classList.remove('hidden');
+      box.innerHTML = isSuccess
+        ? `<div class="rounded-2xl p-3.5 sm:p-4 border-2 bg-emerald-50/95 backdrop-blur-md border-emerald-400 text-emerald-950 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3 animate-enter">
+            <div class="flex-1 text-center sm:text-left">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
+                <span class="inline-flex items-center gap-1 bg-emerald-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full font-ar"><span>👏</span><span>أحسنت! إجابة صحيحة!</span></span>
+                <span class="font-bold text-sm sm:text-base text-emerald-950">${titleEn}</span>
+              </div>
+              ${noteBox('font-ar text-xs sm:text-sm text-amber-950 bg-white/90 border-emerald-200 text-right', '💡', 'شرح المعنى', meaningAr)}
+            </div>
+            <button type="button" onclick="advanceQuestionOrStage()" class="game-btn btn-gold px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base shrink-0 w-full sm:w-auto">${isLast ? 'Finish Stage 🏆' : 'Next ➜'}</button>
+          </div>`
+        : `<div class="rounded-2xl p-3.5 border-2 bg-rose-50/95 backdrop-blur-md border-rose-400 text-rose-950 shadow-2xl animate-enter">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="inline-flex items-center gap-1 bg-rose-600 text-white text-xs font-bold px-3 py-0.5 rounded-full font-ar"><span>❌</span><span>خطأ — حاول مرة أخرى!</span></span>
+              <button type="button" onclick="dismissFeedback()" class="game-btn bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg px-2.5 py-0.5 text-xs font-ar font-bold">فهمت، سأحاول مجدداً ✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-right font-ar text-xs sm:text-sm">
+              ${noteBox('font-bold text-rose-900 bg-white/90 border-rose-200 leading-snug', '🧐', 'شرح الخطأ', explainAr)}
+              ${noteBox('font-semibold text-amber-950 bg-amber-50 border-amber-300 leading-snug', '💡', 'شرح المعنى', meaningAr)}
+            </div>
+          </div>`;
+      saveCurrentStageSession(); updateHud();
+    }
+
+    function advanceQuestionOrStage() {
+      clearPendingTimers(); stopSpeech(); playSfx('click');
+      const stage = STAGES[state.currentStageIdx];
+      if (!stage) return;
+      if (state.currentQuestionIdx < getStageQuestionCount(stage) - 1) {
+        Object.assign(state, { currentQuestionIdx: state.currentQuestionIdx + 1, attemptsOnQuestion: 0, questionSolved: false });
+        saveCurrentStageSession(); render();
+        scheduleSpeech(() => speakCurrentPrompt(false), 320);
+      } else completeCurrentStage();
+    }
+
+    function completeCurrentStage() {
+      const stage = STAGES[state.currentStageIdx];
+      if (!stage) return;
+      const earned = Math.max(1, Number(state.currentStageEarned) || 0);
+      state.stageStars[stage.id] = Math.max(state.stageStars[stage.id] || 0, earned);
+      state.stageCompleted[stage.id] = true;
+      const earnedNoArBonus = !state.arabicHelper;
+      if (earnedNoArBonus) state.noArabicStages.add(stage.id);
+      delete state.stageSessions[stage.id];
+      saveProgress(); playSfx('fanfare'); launchConfetti(85); updateHud();
+      const nextStage = STAGES[state.currentStageIdx + 1];
+      const allDone = STAGES.every(s => state.stageCompleted[s.id]);
+      const pubName = STORY_CONFIG?.meta?.publisherName || 'Cogito Editions';
+      speakEnglish(`Stage ${stage.num} complete! Amazing job!`);
+
+      showModal(`
+        <div class="text-5xl mb-2">👏🎉</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-amber-950 mb-1">Stage ${stage.num} Complete!</h2>
+        <p class="font-ar text-base font-bold text-emerald-700 mb-3">أحسنت! لقد أنهيت ${stage.titleAr} بنجاح!</p>
+        ${earnedNoArBonus ? `<div class="inline-flex items-center gap-1.5 bg-purple-100 text-purple-800 border-2 border-purple-300 rounded-full px-3 py-1 text-xs font-bold font-ar mb-3">🌟 بطل التحدي: أنهيت المرحلة بدون ترجمة عربية!</div>` : ''}
+        <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-4">
+          <div class="text-sm font-bold text-amber-800 uppercase tracking-wide">Stars Earned</div>
+          <div class="text-4xl font-bold text-amber-500 my-1">⭐ ${earned} / ${stage.maxStars}</div>
+          <div class="text-xs font-semibold text-purple-700">Total Adventure Stars: ${getTotalStars()} / ${getMaxTotalStars()}</div>
+        </div>
+        <div class="flex flex-col gap-2.5">
+          ${nextStage ? `<button type="button" onclick="startStage(${state.currentStageIdx + 1})" class="game-btn btn-gold w-full py-3.5 rounded-2xl text-lg font-bold">Next Stage: ${nextStage.titleEn} ➜</button>`
+                      : `<button type="button" onclick="openVictoryScreen()" class="game-btn btn-gold w-full py-3.5 rounded-2xl text-lg font-bold">🎓 Claim ${pubName} Certificate!</button>`}
+          ${allDone && nextStage ? `<button type="button" onclick="openVictoryScreen()" class="game-btn btn-emerald w-full py-3 rounded-2xl text-base font-bold">🏆 View ${pubName} Certificate</button>` : ''}
+          <div class="grid grid-cols-2 gap-2.5 mt-1">
+            <button type="button" onclick="startStage(${state.currentStageIdx}, null, true)" class="game-btn bg-purple-100 hover:bg-purple-200 text-purple-900 border-2 border-purple-200 py-2.5 rounded-2xl font-bold text-sm">🔄 Replay</button>
+            <button type="button" onclick="goToMap()" class="game-btn bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-200 py-2.5 rounded-2xl font-bold text-sm">🗺️ Story Map</button>
+          </div>
+        </div>`);
+    }
+
+    /* =========================================================================
+       CERTIFICATE ENGINE (PRINT & HIGH-RES PNG DOWNLOAD WITH SVG FALLBACK)
+       ========================================================================= */
+    function openVictoryScreen() {
+      saveCurrentStageSession(); clearPendingTimers(); closeModal(); stopSpeech();
+      playSfx('fanfare'); launchConfetti(120);
+      state.screen = 'victory'; state.certPage = 0; render();
+      speakEnglish(`Congratulations! You are a ${STORY_CONFIG?.meta?.titleEn || 'Story'} Story Master!`);
+    }
+
+    function setCertPage(idx) { playSfx('click'); state.certPage = idx; render(); }
+
+    function updateCertificateName(val) {
+      state.playerName = val ?? ''; saveProgress();
+      const clean = String(state.playerName).trim();
+      [['certNameDisplay', 'البطل القارئ / Super Reader'], ['certNameInlineAr', 'البطل القارئ'], ['certNameInlineEn', 'Super Reader']].forEach(([id, fallback]) => {
+        const el = $(id);
+        if (el) el.textContent = clean || fallback;
+      });
+      $('certActionStatus')?.classList.add('hidden');
+    }
+
+    function showCertStatus(msgAr, ok = true) {
+      const box = $('certActionStatus');
+      if (!box) return;
+      box.className = `no-print font-ar text-xs sm:text-sm font-bold px-4 py-2 rounded-xl border ${ok ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300'}`;
+      box.textContent = msgAr;
+      requestAnimationFrame(fitCardToViewport);
+    }
+
+    function drawStyledLine(ctx, segments, centerX, y, { rtl = false, maxWidth = 1360 } = {}) {
+      if (!segments?.length) return;
+      ctx.save();
+      const measure = (font, text) => { ctx.font = font; return ctx.measureText(text).width; };
+      const measured = segments.map(seg => ({ ...seg, width: measure(seg.font, seg.text) }));
+      let totalW = measured.reduce((sum, s) => sum + s.width, 0);
+      const scale = totalW > maxWidth ? maxWidth / totalW : 1;
+      if (scale < 1) {
+        totalW = 0;
+        measured.forEach(seg => {
+          seg.font = seg.font.replace(/(\d+(?:\.\d+)?)px/, (_, n) => `${Math.max(13, Math.floor(Number(n) * scale))}px`);
+          seg.width = measure(seg.font, seg.text);
+          totalW += seg.width;
+        });
+      }
+      let x = rtl ? centerX + totalW / 2 : centerX - totalW / 2;
+      for (const seg of measured) {
+        ctx.direction = seg.dir || (rtl ? 'rtl' : 'ltr');
+        ctx.textAlign = rtl ? 'right' : 'left';
+        ctx.font = seg.font; ctx.fillStyle = seg.color;
+        ctx.fillText(seg.text, x, y);
+        x += rtl ? -seg.width : seg.width;
+      }
+      ctx.restore();
+    }
+
+    function buildStandalonePrintHtml(certEl) {
+      const clone = certEl.cloneNode(true);
+      clone.querySelectorAll('img').forEach(img => {
+        img.removeAttribute('onerror');
+        try { const raw = img.getAttribute('src'); if (raw) img.setAttribute('src', new URL(raw, window.location.href).href); } catch (e) {}
+      });
+      const pubName = STORY_CONFIG.meta.publisherName || 'Cogito Editions';
+      return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>${escapeHtmlAttr(pubName)} Certificate - ${escapeHtmlAttr((state.playerName || '').trim() || 'Super Reader')}</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>@page{size:landscape;margin:8mm}@media print{.no-print{display:none!important}}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{margin:0;padding:16px;background:#fff;font-family:'Fredoka',sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}.font-ar{font-family:'Cairo',sans-serif;direction:rtl}.cert-outer{background:linear-gradient(135deg,#fffdf5 0%,#fef9e7 50%,#fff7ed 100%);border:6px double #d97706;box-shadow:inset 0 0 0 5px #fef3c7;border-radius:24px;position:relative;overflow:hidden;width:100%;max-width:1020px}.cert-inner{border:2px solid #f59e0b;border-radius:16px;position:relative}.cert-seal{background:radial-gradient(circle at 30% 30%,#fde047 0%,#f59e0b 65%,#b45309 100%);border:3px dashed #fef9c3}</style>
+</head><body>${clone.outerHTML}<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},650)};<\/script></body></html>`;
+    }
+
+    function printCertificate() {
+      playSfx('fanfare');
+      if (state.certPage !== 1) { state.certPage = 1; render(); }
+      setTimeout(() => {
+        const certEl = $('printableCertificate');
+        if (!certEl) return;
+        showCertStatus('🖨️ جاري فتح نافذة الطباعة... (اختر طابعتك أو «حفظ كملف PDF»).', true);
+        let popup = null;
+        try { popup = window.open('', '_blank', 'width=1100,height=780'); } catch (e) {}
+        if (popup && !popup.closed) {
+          try { popup.document.open(); popup.document.write(buildStandalonePrintHtml(certEl)); popup.document.close(); return; } catch (e) { try { popup.close(); } catch (_) {} }
+        }
+        try { window.print(); } catch (e) { showCertStatus('💡 المتصفح منع نافذة الطباعة هنا؛ اضغط زر «💾 احفظ الشهادة» لتحميلها كصورة عالية الجودة!', false); }
+      }, 120);
+    }
+
+    function loadCanvasImage(src) {
+      return new Promise(resolve => {
+        if (!src?.trim()) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function loadBuiltInSvgLogoForCanvas() {
+      return new Promise(resolve => {
+        try {
+          const svgMarkup = getCogitoKidsLogoSvg('').replace('<svg ', '<svg width="260" height="360" ');
+          const url = URL.createObjectURL(new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' }));
+          const img = new Image();
+          img.onload = () => { resolve(img); setTimeout(() => URL.revokeObjectURL(url), 3000); };
+          img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+          img.src = url;
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    async function downloadCertificateImage() {
+      playSfx('success');
+      const m = STORY_CONFIG.meta, cleanName = (state.playerName || '').trim(), nameAr = cleanName || 'البطل القارئ', nameEn = cleanName || 'Super Reader';
+      const pubName = m.publisherName || 'Cogito Editions';
+      const storySlug = String(m.titleEn || 'Story').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const coverSrc = STORY_CONFIG.images?.[m.coverImage]?.src || '';
+      const todayStr = new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+      const canvas = document.createElement('canvas'); canvas.width = 1600; canvas.height = 1130;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return showCertStatus('💡 تعذر إنشاء صورة الشهادة في هذا المتصفح.', false);
+
+      const roundPath = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+      };
+
+      const rRect = (x, y, w, h, r, fill, stroke, lw = 3) => {
+        roundPath(x, y, w, h, r);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      };
+
+      const drawContainedImage = (img, boxX, boxY, boxW, boxH, pad = 10, clipR = 14) => {
+        if (!img.width || !img.height) return;
+        const maxW = boxW - pad * 2, maxH = boxH - pad * 2;
+        const ratio = Math.min(maxW / img.width, maxH / img.height);
+        const w = img.width * ratio, h = img.height * ratio;
+        const x = boxX + (boxW - w) / 2, y = boxY + (boxH - h) / 2;
+        ctx.save();
+        roundPath(x, y, w, h, clipR); ctx.clip();
+        ctx.drawImage(img, x, y, w, h);
+        ctx.restore();
+      };
+
+      const saveFile = (allowRetry) => {
+        const fileName = `Cogito_Editions_${storySlug}_Certificate_${(cleanName || 'Reader').replace(/[^\w\u0600-\u06FF-]+/g, '_')}.png`;
+        const triggerLink = (href, revoke) => {
+          const a = Object.assign(document.createElement('a'), { download: fileName, href });
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          if (revoke) setTimeout(() => URL.revokeObjectURL(href), 4000);
+          showCertStatus('✅ تم حفظ الشهادة بنجاح كصورة عالية الجودة (PNG) مطابقة تماماً للشاشة!', true);
+        };
+        try {
+          if (typeof canvas.toBlob === 'function') {
+            canvas.toBlob(blob => {
+              if (!blob) return allowRetry ? drawAll(null, null, false) : showCertStatus('💡 تعذر الحفظ التلقائي هنا؛ استخدم زر «🖨️ اطبع الشهادة»!', false);
+              triggerLink(URL.createObjectURL(blob), true);
+            }, 'image/png');
+          } else triggerLink(canvas.toDataURL('image/png'), false);
+        } catch {
+          allowRetry ? drawAll(null, null, false) : showCertStatus('💡 المتصفح قيّد الحفظ التلقائي للصور المحلية؛ استخدم زر «🖨️ اطبع الشهادة» واختر حفظ كـ PDF!', false);
+        }
+      };
+
+      const drawText = (text, x, y, font, color, { dir = 'ltr', align = 'center', maxWidth } = {}) => {
+        ctx.save(); ctx.direction = dir; ctx.textAlign = align; ctx.fillStyle = color; ctx.font = font;
+        maxWidth ? ctx.fillText(text, x, y, maxWidth) : ctx.fillText(text, x, y);
+        ctx.restore();
+      };
+
+      const drawHLine = (x1, x2, y, color, lw) => {
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.restore();
+      };
+
+      const drawImageBox = (x, y, w, h, r, stroke, pad, clipR, img, fallback, font, textY) => {
+        rRect(x, y, w, h, r, '#ffffff', stroke, 3.5);
+        if (img) return drawContainedImage(img, x, y, w, h, pad, clipR);
+        drawText(fallback, x + w / 2, textY, font, '#431407');
+      };
+
+      const drawAll = (logoImg = null, coverImg = null, allowRetry = true) => {
+        ctx.clearRect(0, 0, 1600, 1130);
+        const bgGrad = ctx.createLinearGradient(0, 0, 1600, 1130);
+        bgGrad.addColorStop(0, '#fffdf5'); bgGrad.addColorStop(0.5, '#fef9e7'); bgGrad.addColorStop(1, '#fff7ed');
+        rRect(14, 14, 1572, 1102, 42, bgGrad);
+        [[18, 40, '#d97706', 5], [30, 34, '#d97706', 4], [56, 28, '#f59e0b', 3.5]].forEach(([o, r, c, lw]) => rRect(o, o, 1600 - o * 2, 1130 - o * 2, r, null, c, lw));
+
+        [[94, 106], [1506, 106], [94, 1044], [1506, 1044]].forEach(([x, y]) => drawText('✦', x, y, 'bold 34px sans-serif', '#f59e0b'));
+
+        drawImageBox(110, 86, 260, 152, 24, '#fcd34d', 12, 12, logoImg, pubName, '800 30px Fredoka, sans-serif', 172);
+        drawImageBox(732, 82, 136, 160, 20, '#f59e0b', 6, 14, coverImg, m.emoji || '📖', '68px sans-serif', 184);
+
+        rRect(1110, 108, 380, 106, 22, '#fef3c7', '#fcd34d', 3);
+        drawText(m.titleEn, 1300, 152, '700 22px Fredoka, sans-serif', '#431407', { maxWidth: 350 });
+        drawText(m.titleAr, 1300, 192, '700 22px Cairo, sans-serif', '#92400e', { dir: 'rtl', maxWidth: 350 });
+
+        [264, 872].forEach(y => drawHLine(110, 1490, y, '#fde68a', 3));
+
+        drawText('🏆 شهادة الطفل القارئ المتميّز 🏆', 800, 336, '800 50px Cairo, sans-serif', '#b45309', { dir: 'rtl' });
+        drawText('CERTIFICATE OF YOUNG READER EXCELLENCE', 800, 382, '700 24px Fredoka, sans-serif', '#c2410c');
+
+        const bGrad = ctx.createLinearGradient(340, 412, 1260, 566);
+        bGrad.addColorStop(0, '#fffbeb'); bGrad.addColorStop(0.5, '#fff'); bGrad.addColorStop(1, '#fffbeb');
+        rRect(340, 414, 920, 152, 28, bGrad, '#fcd34d', 3.5);
+        drawStyledLine(ctx, [{ text: 'تُمنح بكل فخر وتقدير إلى البطل القارئ / ', color: '#64748b', font: '700 22px Cairo, sans-serif' }, { text: 'Proudly Presented To', dir: 'ltr', color: '#64748b', font: '700 21px Fredoka, sans-serif' }], 800, 458, { rtl: true, maxWidth: 860 });
+
+        if (cleanName) {
+          drawText(cleanName, 800, 536, '800 56px Cairo, Fredoka, sans-serif', '#e11d48', { dir: /[\u0600-\u06FF]/.test(cleanName) ? 'rtl' : 'ltr' });
+        } else {
+          drawStyledLine(ctx, [{ text: 'البطل القارئ / ', color: '#e11d48', font: '800 54px Cairo, sans-serif' }, { text: 'Super Reader', dir: 'ltr', color: '#e11d48', font: '800 54px Fredoka, sans-serif' }], 800, 536, { rtl: true, maxWidth: 860 });
+        }
+
+        drawStyledLine(ctx, [
+          { text: 'تشهد ', color: '#431407', font: '600 31px Cairo, sans-serif' },
+          { text: pubName, dir: 'ltr', color: '#92400e', font: '800 30px Fredoka, sans-serif' },
+          { text: ' بأن القارئ المبدع ', color: '#431407', font: '600 31px Cairo, sans-serif' },
+          { text: `\u200F«${nameAr}»\u200F`, color: '#e11d48', font: '800 31px Cairo, sans-serif' },
+          { text: ' قد فهم أحداث قصة ', color: '#431407', font: '600 31px Cairo, sans-serif' },
+          { text: `\u200F«${m.titleAr}»\u200F`, color: '#c2410c', font: '800 31px Cairo, sans-serif' }
+        ], 800, 646, { rtl: true, maxWidth: 1340 });
+
+        drawText('باللغة الإنجليزية وتعلّم كلمات ومرادفات جديدة بإتقان!', 800, 702, '600 31px Cairo, sans-serif', '#431407', { dir: 'rtl' });
+
+        drawStyledLine(ctx, [
+          { text: pubName, color: '#334155', font: '700 25px Fredoka, sans-serif' },
+          { text: ' certifies that ', color: '#334155', font: '500 25px Fredoka, sans-serif' },
+          { text: nameEn, color: '#e11d48', font: '700 25px Fredoka, sans-serif' },
+          { text: ' has understood ', color: '#334155', font: '500 25px Fredoka, sans-serif' },
+          { text: `"${m.titleEn}"`, color: '#334155', font: '700 25px Fredoka, sans-serif' },
+          { text: ' and learned', color: '#334155', font: '500 25px Fredoka, sans-serif' }
+        ], 800, 774, { rtl: false, maxWidth: 1340 });
+
+        drawText('new English words and synonyms!', 800, 814, '600 25px Fredoka, sans-serif', '#334155');
+
+        if (state.noArabicStages?.size > 0) {
+          rRect(590, 828, 420, 34, 17, '#f3e8ff', '#c084fc', 2);
+          drawText('🌟 Pure English Hero • بطل الإنجليزية بدون ترجمة', 800, 851, '700 17px Cairo, Fredoka, sans-serif', '#6b21a8');
+        }
+
+        drawText('DATE / التاريخ', 116, 938, '700 20px Fredoka, Cairo, sans-serif', '#64748b', { align: 'left' });
+        drawText(todayStr, 116, 978, '700 26px Fredoka, sans-serif', '#431407', { align: 'left' });
+        drawHLine(116, 324, 988, '#fbbf24', 2.5);
+
+        rRect(625, 912, 350, 78, 39, '#ffffff', '#fbbf24', 4);
+        drawText(`⭐ ${getTotalStars()} / ${getMaxTotalStars()} Stars ${m.emoji || '📖'}`, 800, 962, '700 30px Fredoka, sans-serif', '#d97706');
+
+        ctx.save();
+        ctx.font = '800 27px Fredoka, sans-serif';
+        const sealCx = 1480 - Math.max(ctx.measureText(pubName).width, 165) - 72, sealCy = 950;
+        ctx.restore();
+        drawText('إصدار رسمي من', 1480, 938, '800 20px Cairo, sans-serif', '#78350f', { dir: 'rtl', align: 'right' });
+        drawText(pubName, 1480, 978, '800 27px Fredoka, sans-serif', '#431407', { align: 'right' });
+        ctx.save();
+        const sGrad = ctx.createRadialGradient(sealCx - 12, sealCy - 12, 8, sealCx, sealCy, 50);
+        sGrad.addColorStop(0, '#fde047'); sGrad.addColorStop(0.65, '#f59e0b'); sGrad.addColorStop(1, '#b45309');
+        ctx.fillStyle = sGrad; ctx.beginPath(); ctx.arc(sealCx, sealCy, 48, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]); ctx.stroke();
+        ctx.restore();
+        drawText('👑', sealCx, sealCy - 3, '24px sans-serif', '#451a03');
+        drawText('COGITO', sealCx, sealCy + 24, '800 15px Fredoka, sans-serif', '#451a03');
+
+        saveFile(allowRetry);
+      };
+      const [extLogo, coverImg] = await Promise.all([loadCanvasImage(m.publisherLogoSrc), loadCanvasImage(coverSrc)]);
+      const logoImg = extLogo || await loadBuiltInSvgLogoForCanvas();
+      drawAll(logoImg, coverImg, true);
+    }
+
+    function renderPublisherLogo() {
+      const m = STORY_CONFIG.meta;
+      const safeName = escapeHtmlAttr(m.publisherName || 'Cogito Editions');
+      return `<div class="inline-flex items-center justify-center bg-white border-2 border-amber-300 rounded-2xl px-3.5 py-1.5 min-h-[72px] shadow-sm">
+        ${m.publisherLogoSrc?.trim()
+          ? `<img src="${escapeHtmlAttr(m.publisherLogoSrc)}" alt="${safeName}" onerror="this.parentElement.innerHTML = getCogitoKidsLogoSvg();" class="h-[68px] sm:h-[80px] w-auto max-w-[180px] object-contain" />`
+          : getCogitoKidsLogoSvg()}
+      </div>`;
+    }
+
+    function renderCertBookCover() {
+      const m = STORY_CONFIG.meta;
+      const item = STORY_CONFIG.images?.[m.coverImage] || { src: '', emoji: m.emoji || '📖', label: m.titleEn };
+      const emoji = item.emoji || '📖';
+      const safeEmoji = escapeHtmlAttr(emoji), jsSafeEmoji = escapeHtmlAttr(escapeJsStr(emoji));
+      return `<div class="inline-flex items-center justify-center bg-white border-2 border-amber-400 rounded-2xl p-1 shadow-md overflow-hidden h-[78px] sm:h-[90px] w-[62px] sm:w-[72px] shrink-0">
+        ${item.src?.trim()
+          ? `<img src="${escapeHtmlAttr(item.src)}" alt="${escapeHtmlAttr(m.titleEn)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'text-3xl leading-none select-none',textContent:'${jsSafeEmoji}'}))" class="w-full h-full object-cover rounded-xl" />`
+          : `<span class="text-3xl leading-none select-none">${safeEmoji}</span>`}
+      </div>`;
+    }
+
+    function renderVictoryScreen() {
+      const m = STORY_CONFIG.meta, cleanName = state.playerName.trim(), pubName = m.publisherName || 'Cogito Editions';
+      const todayStr = new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+      const isForm = state.certPage === 0;
+      const actionBtn = (fn, cls, icon, label) => `<button type="button" onclick="${fn}" class="game-btn ${cls} ${isForm ? 'px-6 py-3 rounded-2xl text-base gap-2' : 'px-4 py-2 rounded-xl text-xs sm:text-sm gap-1.5'} font-bold flex items-center"><span>${icon}</span><span class="font-ar">${label}</span></button>`;
+      const sharedBtns = actionBtn('printCertificate()', 'btn-emerald', '🖨️', 'اطبع الشهادة') + actionBtn('downloadCertificateImage()', 'btn-sky', '💾', 'احفظ الشهادة');
+      if (isForm) {
+        return `<section id="gameCard" class="storybook-card p-5 sm:p-7 max-w-2xl mx-auto w-full text-center animate-enter">
+          <div class="flex justify-center mb-3">${renderStoryImage(m.coverImage, 'w-24 h-24 sm:w-28 sm:h-28')}</div>
+          <span class="inline-block bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs px-3.5 py-1 rounded-full mb-2">👑 ${m.victoryBadgeEn} 👑</span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-amber-950 mb-1">Young Reader Certificate!</h1>
+          <p class="font-ar text-sm font-bold text-emerald-700 mb-4">اكتب اسم الطفل القارئ هنا ثم اضغط على <strong>«اطبع الشهادة»</strong> أو <strong>«احفظ الشهادة»</strong>!</p>
+          <div class="bg-gradient-to-br from-purple-50 to-amber-50 border-2 border-purple-200 rounded-3xl p-4 mb-4 max-w-md mx-auto">
+            <label for="playerNameInput" class="block text-xs sm:text-sm font-bold text-amber-950 mb-2">✍️ Type Child's Name / <span class="font-ar">اكتب اسم الطفل القارئ</span></label>
+            <input id="playerNameInput" type="text" maxlength="34" value="${escapeHtmlAttr(state.playerName)}" oninput="updateCertificateName(this.value)" placeholder="مثال: لينا / آدم / Lina..." class="w-full text-center font-bold text-lg sm:text-xl px-4 py-2.5 rounded-2xl border-2 border-purple-300 focus:border-amber-500 focus:outline-none bg-white text-amber-950 shadow-inner" />
+            <div class="mt-2.5 inline-flex items-center gap-2 bg-white px-4 py-1 rounded-full border border-amber-300 text-sm font-bold text-amber-600"><span>⭐</span><span>${getTotalStars()} / ${getMaxTotalStars()} Stars</span><span>${m.emoji}</span></div>
+          </div>
+          <div id="certActionStatus" class="hidden mb-3"></div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            ${actionBtn('setCertPage(1)', 'btn-gold', '🎓', 'عرض الشهادة')}
+            ${sharedBtns}
+            <button type="button" onclick="openParentReportModal()" class="game-btn btn-purple px-5 py-3 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1.5"><span>📊</span><span class="font-ar">تقرير الأهل</span></button>
+            <button type="button" onclick="goToMap()" class="game-btn bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-200 px-5 py-3 rounded-2xl font-bold text-sm">🗺️ Map</button>
+            <button type="button" onclick="confirmRestartGame()" class="game-btn btn-rose px-5 py-3 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1.5"><span>🔄</span><span class="font-ar">إعادة اللعب من جديد</span></button>
+          </div>
+        </section>`;
+      }
+      const corners = ['top-1.5 left-2.5', 'top-1.5 right-2.5', 'bottom-1.5 left-2.5', 'bottom-1.5 right-2.5'].map(p => `<span class="absolute ${p} text-amber-500/80 text-lg select-none">✦</span>`).join('');
+      return `<section id="gameCard" class="storybook-card p-3 sm:p-5 max-w-4xl mx-auto w-full text-center animate-enter">
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button type="button" onclick="setCertPage(0)" class="game-btn bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm font-ar">◀ تعديل الاسم</button>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            ${sharedBtns}
+            <button type="button" onclick="launchConfetti(90); playSfx('fanfare');" class="game-btn btn-rose px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm">🎊</button>
+            <button type="button" onclick="goToMap()" class="game-btn btn-gold px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm">🗺️ Map</button>
+            <button type="button" onclick="confirmRestartGame()" class="game-btn bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm font-ar">🔄 إعادة اللعب</button>
+          </div>
+        </div>
+        <div id="certActionStatus" class="hidden mb-2"></div>
+        <div id="printableCertificate" class="cert-outer p-2.5 sm:p-4 text-center">
+          <div class="cert-inner p-3.5 sm:p-5">
+            ${corners}
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b-2 border-amber-200/80">
+              <div>${renderPublisherLogo()}</div>
+              <div class="flex items-center justify-center">${renderCertBookCover()}</div>
+              <div class="bg-amber-100/80 border border-amber-300 rounded-xl px-3 py-1.5 text-center leading-tight">
+                <div class="text-xs sm:text-sm font-bold text-amber-950">${m.titleEn}</div>
+                <div class="font-ar text-[11px] font-bold text-amber-800">${m.titleAr}</div>
+              </div>
+            </div>
+            <div class="mb-2">
+              <div class="font-ar text-xl sm:text-2xl font-extrabold text-amber-700 leading-snug">🏆 شهادة الطفل القارئ المتميّز 🏆</div>
+              <div class="text-[11px] sm:text-xs font-bold tracking-[0.16em] uppercase text-purple-700">Certificate of Young Reader Excellence</div>
+            </div>
+            <div class="my-2.5 py-2 px-5 rounded-2xl bg-gradient-to-r from-amber-50 via-white to-amber-50 border-y-2 border-amber-300 inline-block min-w-[70%]">
+              <div class="font-ar text-[11px] text-slate-500 font-bold">تُمنح بكل فخر وتقدير إلى البطل القارئ / Proudly Presented To</div>
+              <div id="certNameDisplay" class="text-xl sm:text-3xl font-extrabold text-rose-600 tracking-wide">${escapeHtmlAttr(cleanName) || 'البطل القارئ / Super Reader'}</div>
+            </div>
+            <p class="font-ar text-sm sm:text-base text-amber-950 leading-relaxed max-w-2xl mx-auto mb-1.5 px-2">تشهد <strong class="text-amber-800 inline-block" dir="ltr">${pubName}</strong> بأن القارئ المبدع «<strong id="certNameInlineAr" class="text-rose-600">${escapeHtmlAttr(cleanName) || 'البطل القارئ'}</strong>» قد فهم أحداث قصة <strong class="text-purple-800">«${m.titleAr}»</strong> باللغة الإنجليزية وتعلّم كلمات ومرادفات جديدة بإتقان!</p>
+            <p class="text-xs sm:text-sm text-slate-700 font-semibold max-w-2xl mx-auto mb-2 px-2"><strong>${pubName}</strong> certifies that <strong id="certNameInlineEn" class="text-rose-600">${escapeHtmlAttr(cleanName) || 'Super Reader'}</strong> has understood <strong>"${m.titleEn}"</strong> and learned new English words and synonyms!</p>
+            ${state.noArabicStages.size > 0 ? `<div class="inline-flex items-center gap-1.5 bg-purple-100 text-purple-800 border border-purple-300 rounded-full px-3.5 py-0.5 text-[11px] sm:text-xs font-bold mb-2"><span>🌟 Pure English Hero</span><span class="font-ar">• بطل الإنجليزية بدون ترجمة</span></div>` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t-2 border-amber-200/80">
+              <div class="text-left"><div class="text-[10px] font-bold uppercase text-slate-500">Date / <span class="font-ar">التاريخ</span></div><div class="text-xs sm:text-sm font-bold text-amber-950 border-b border-amber-400">${todayStr}</div></div>
+              <div class="inline-flex items-center gap-1.5 bg-white px-4 py-1.5 rounded-full border-2 border-amber-400 text-sm sm:text-base font-bold text-amber-600 shadow-sm"><span>⭐</span><span>${getTotalStars()} / ${getMaxTotalStars()} Stars</span><span>${m.emoji}</span></div>
+              <div class="flex items-center gap-2">
+                <div class="cert-seal w-12 h-12 rounded-full flex flex-col items-center justify-center text-amber-950 font-extrabold leading-tight shrink-0"><span class="text-sm">👑</span><span class="text-[8px] tracking-wider uppercase">COGITO</span></div>
+                <div class="text-right font-ar"><div class="text-[10px] font-extrabold text-amber-900">إصدار رسمي من</div><div class="text-xs sm:text-sm font-extrabold text-amber-950" dir="ltr">${pubName}</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>`;
+    }
+
+    const unlockMedia = () => { getAudioCtx(); if (!availableVoices.length) loadVoices(); };
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlockMedia, { capture: true, passive: true }));
+    window.addEventListener('keydown', e => e.key === 'Escape' && closeModal());
+
+    let resizeTimer = null;
+    const syncCanvas = () => { resizeFxCanvas(); initFireflies(); };
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { syncCanvas(); fitCardToViewport(); }, 100);
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const fsIcon = $('fsIcon');
+      if (fsIcon) fsIcon.textContent = document.fullscreenElement ? '🗗' : '⛶';
+      setTimeout(fitCardToViewport, 80);
+    });
+
+    let gameInitialized = false;
+    function initGameApp() {
+      if (gameInitialized) return;
+      gameInitialized = true;
+      applyTheme(); loadProgress(); syncCanvas(); animateFx(); render();
+    }
+    if (document.readyState === 'complete') initGameApp();
+    else window.addEventListener('load', initGameApp);
+  </script>
+</body>
+</html>
