@@ -703,12 +703,65 @@
       const area = document.getElementById("modalContentArea");
 
       if (!ytId) {
+        currentModalUrl = "";
         area.innerHTML = `<div class="text-center text-white p-6 max-w-md"><div class="text-5xl mb-3">🎬✨</div><p class="text-sm sm:text-base font-bold leading-relaxed">${t.noVideoMsg}</p></div>`;
       } else {
+        currentModalUrl = `https://www.youtube.com/watch?v=${ytId}`;
         area.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0" class="w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
       }
       showFullscreenModal();
     }
+
+    function openGameModal() {
+      audioEl.pause();
+      syncPlayStateUI();
+      currentModalUrl = STORY_HUB_CONFIG.gameUrl;
+      const t = I18N[currentLang];
+      document.getElementById("modalTitle").textContent = `${t.act3Title} – ${STORY_HUB_CONFIG.storyName[currentLang]}`;
+      document.getElementById("modalContentArea").innerHTML = `<iframe src="${STORY_HUB_CONFIG.gameUrl}" class="w-full h-full border-0 bg-slate-950" allow="fullscreen; autoplay" allowfullscreen></iframe>`;
+      showFullscreenModal();
+    }
+
+    function showFullscreenModal() {
+      const m = document.getElementById("fullscreenModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeFullscreenModal() {
+      const m = document.getElementById("fullscreenModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      document.getElementById("modalContentArea").innerHTML = "";
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+      }
+    }
+
+    function requestTrueFullscreen() {
+      const m = document.getElementById("fullscreenModal");
+      const openFullTab = () => {
+        if (currentModalUrl) window.open(currentModalUrl, "_blank", "noopener");
+      };
+
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+        return;
+      }
+
+      const req = m.requestFullscreen || m.webkitRequestFullscreen;
+      if (req && document.fullscreenEnabled !== false) {
+        try {
+          const p = req.call(m);
+          if (p && typeof p.catch === "function") p.catch(openFullTab);
+        } catch (e) {
+          openFullTab();
+        }
+      } else {
+        openFullTab();
+      }
+    }
+
 
     function openGameModal() {
       audioEl.pause();
